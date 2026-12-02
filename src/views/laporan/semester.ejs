@@ -1,0 +1,49 @@
+<%- include('../partials/header') %>
+<% const qs = new URLSearchParams(Object.assign({}, query, { format: 'csv' })).toString(); %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Penerimaan, pengeluaran dana, capaian akademik & kepatuhan laporan per jenis beasiswa',
+  actions: '<a href="?' + qs + '" class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i>Ekspor</a> <button onclick="window.print()" class="btn btn-outline-secondary"><i class="bi bi-printer"></i></button>' }) %>
+<form class="card card-body filter-bar mb-3 d-flex flex-row gap-2">
+  <select name="periode" class="form-select" style="max-width:220px"><% periodeList.forEach(function(p){ %><option value="<%= p.id %>" <%= p.id===periode.id?'selected':'' %>><%= p.nama %></option><% }) %></select>
+  <% if (user.role !== 'wadek3') { %><select name="fakultas" class="form-select" style="max-width:140px"><option value="">Semua fakultas</option><% fakultasList.forEach(function(f){ %><option value="<%= f.id %>" <%= query.fakultas==f.id?'selected':'' %>><%= f.kode %></option><% }) %></select><% } %>
+  <button class="btn btn-outline-primary">Tampilkan</button>
+</form>
+<% const T = (k) => ringkas.reduce((s, r) => s + Number(r[k] || 0), 0); %>
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card stat"><div class="card-body py-2"><div class="lbl">Penerima (termasuk afirmasi)</div><div class="val"><%= T('total') %></div></div></div></div>
+  <div class="col-md-3"><div class="card stat ok"><div class="card-body py-2"><div class="lbl">Nilai UKT dari sponsor</div><div class="val fs-5"><%= h.rp(T('nilai_sponsor')) %></div></div></div></div>
+  <div class="col-md-3"><div class="card stat ok"><div class="card-body py-2"><div class="lbl">Dana dicairkan</div><div class="val fs-5"><%= h.rp(T('dana_cair')) %></div><div class="small text-muted"><%= h.rp(T('dana_proses')) %> dalam proses</div></div></div></div>
+  <div class="col-md-3"><div class="card stat warn"><div class="card-body py-2"><div class="lbl">Belum KRS</div><div class="val"><%= T('belum_krs') %></div></div></div></div>
+</div>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm table-hover mb-0" style="font-size:.85rem">
+  <thead><tr><th>Jenis beasiswa</th><th class="text-end">Penerima</th><th class="text-end">Baru</th><th class="text-end">Berhenti</th><th class="text-end">Belum KRS</th>
+    <th class="text-end">IPS</th><th class="text-end">IPK</th><th class="text-end">IPK&lt;syarat</th><th class="text-end">Hadir</th><th class="text-end">Lap. akd/keu/tgh</th><th class="text-end">UKT sponsor</th><th class="text-end">Dicairkan</th></tr></thead>
+  <tbody><% ringkas.forEach(function(r){ %>
+    <tr><td><a href="/laporan/per-jenis?jenis=<%= r.id %>&periode=<%= periode.id %>"><%= r.nama %></a></td><td class="text-end"><%= r.total %></td><td class="text-end"><%= r.baru %></td><td class="text-end"><%= r.berhenti %></td>
+      <td class="text-end <%= r.belum_krs ? 'text-danger' : '' %>"><%= r.belum_krs %></td><td class="text-end"><%= r.rata_ips || '-' %></td><td class="text-end"><%= r.rata_ipk || '-' %><% if (r.n_ipk) { %><div class="small text-muted">n=<%= r.n_ipk %></div><% } %></td>
+      <td class="text-end <%= r.ipk_d ? 'text-danger' : '' %>"><%= r.kategori === 'beasiswa' ? r.ipk_d : '-' %></td><td class="text-end"><%= r.rata_hadir !== null ? r.rata_hadir + '%' : '-' %></td>
+      <td class="text-end small"><%= r.kategori === 'beasiswa' ? r.lap_akademik + '/' + r.lap_keuangan + '/' + r.lap_tagihan : '-' %></td>
+      <td class="text-end"><%= h.rp(r.nilai_sponsor) %></td><td class="text-end"><%= h.rp(r.dana_cair) %></td></tr>
+  <% }) %></tbody></table></div></div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Sebaran IPK penerima beasiswa</div><div class="card-body"><div class="chart-box"><canvas id="chIpk"></canvas></div>
+    <p class="small text-muted mb-0">Sumber IPK: laporan akademik yang disetujui; bila belum ada, data SIAKAD hasil impor.</p></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Penggunaan dana (laporan keuangan disetujui) & tagihan</div><div class="card-body">
+    <% if (belanja.length) { %><div class="chart-box sm"><canvas id="chBelanja"></canvas></div><% } else { %><p class="text-muted small">Belum ada laporan keuangan yang disetujui.</p><% } %>
+    <table class="table table-sm small mt-2 mb-0"><tr><td>Laporan tagihan disetujui</td><td class="text-end"><%= tagihan.n %></td></tr>
+      <tr><td>Total tagihan perkuliahan</td><td class="text-end"><%= h.rp(tagihan.tagihan) %></td></tr><tr><td>Ditanggung beasiswa</td><td class="text-end"><%= h.rp(tagihan.ditanggung) %></td></tr>
+      <tr><td>Dibayar mahasiswa</td><td class="text-end"><%= h.rp(tagihan.dibayar) %></td></tr></table>
+  </div></div></div>
+</div>
+<script>
+(function(){
+  const r = <%- h.json(ringkas.filter(x => x.kategori === 'beasiswa' && x.n_ipk)) %>;
+  new Chart(document.getElementById('chIpk'), { type: 'bar', data: { labels: r.map(x => x.nama.replace('Beasiswa ', '')), datasets: [
+    { label: '≥ 3,50', data: r.map(x => x.ipk_a), backgroundColor: '#16a34a' }, { label: '3,00–3,49', data: r.map(x => x.ipk_b), backgroundColor: '#2e75b6' },
+    { label: 'syarat–2,99', data: r.map(x => x.ipk_c), backgroundColor: '#f59e0b' }, { label: '< syarat', data: r.map(x => x.ipk_d), backgroundColor: '#dc2626' } ] },
+    options: { maintainAspectRatio: false, indexAxis: 'y', scales: { x: { stacked: true }, y: { stacked: true } } } });
+  const b = <%- h.json(belanja.map(x => ({ k: h.LABEL.kategoriBelanja[x.kategori], v: Number(x.total) }))) %>;
+  if (document.getElementById('chBelanja')) new Chart(document.getElementById('chBelanja'), { type: 'doughnut', data: { labels: b.map(x => x.k), datasets: [{ data: b.map(x => x.v), backgroundColor: PALET }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } });
+})();
+</script>
+<%- include('../partials/footer') %>

@@ -1,0 +1,5 @@
+node_modules/
+uploads/
+.env
+# data penerima berisi data pribadi mahasiswa - jangan diunggah ke repositori publik
+data/*.csv

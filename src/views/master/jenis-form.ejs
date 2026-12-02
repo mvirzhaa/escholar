@@ -1,0 +1,73 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title }) %>
+<form method="post" action="/master/jenis/<%= j.id || 'baru' %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="card mb-3"><div class="card-header">Identitas</div><div class="card-body row g-3">
+        <div class="col-md-3"><label class="form-label">Kode</label><input name="kode" class="form-control text-uppercase" value="<%= j.kode %>" required maxlength="20"></div>
+        <div class="col-md-9"><label class="form-label">Nama beasiswa</label><input name="nama" class="form-control" value="<%= j.nama %>" required></div>
+        <div class="col-md-6"><label class="form-label">Sumber dana</label>
+          <select name="sumber_dana" class="form-select"><% Object.entries(h.LABEL.sumberDana).forEach(function([k,v]){ %><option value="<%= k %>" <%= j.sumber_dana===k?'selected':'' %>><%= v %></option><% }) %></select></div>
+        <div class="col-md-6"><label class="form-label">Penyelenggara / donatur</label><input name="penyelenggara" class="form-control" value="<%= j.penyelenggara %>"></div>
+        <div class="col-md-4"><label class="form-label">Kategori</label><select name="kategori" class="form-select"><option value="beasiswa">Beasiswa</option><option value="afirmasi" <%= j.kategori==='afirmasi'?'selected':'' %>>Jalur afirmasi (tanpa dana)</option></select></div>
+        <div class="col-md-5"><label class="form-label">Grup pada rekap</label><input name="grup" class="form-control" value="<%= j.grup %>" placeholder="mis. BEASISWA HAFIDZ / BEASISWA KIP" list="grup-list">
+          <datalist id="grup-list"><option>BEASISWA HAFIDZ</option><option>BEASISWA KIP</option><option>JALUR AFIRMASI</option></datalist></div>
+        <div class="col-md-3"><label class="form-label">Urutan rekap</label><input name="urutan_rekap" type="number" class="form-control" value="<%= j.urutan_rekap %>"></div>
+        <div class="col-md-12"><label class="form-label">Mekanisme penyaluran dana</label><select name="mekanisme_penyaluran" class="form-select"><% Object.entries(h.LABEL.mekanisme).forEach(function([k,v]){ %><option value="<%= k %>" <%= j.mekanisme_penyaluran===k?'selected':'' %>><%= v %></option><% }) %></select></div>
+        <div class="col-md-6"><label class="form-label">Komponen biaya yang ditanggung (default)</label><input name="komponen_ditanggung_default" class="form-control" value="<%= j.komponen_ditanggung_default %>" placeholder="Bebas Seluruh Biaya Pendidikan / Bebas Uang Gedung dan SPP" list="komp-list">
+          <datalist id="komp-list"><option>Bebas Seluruh Biaya Pendidikan</option><option>Bebas Uang Gedung, SPP, SKS, UAS, dan Praktikum</option><option>Bebas Uang Gedung, SPP, SKS</option><option>Bebas Uang Gedung dan SPP</option><option>Bebas biaya UKT</option></datalist></div>
+        <div class="col-md-6"><label class="form-label">Judul lampiran SK</label><input name="judul_sk" class="form-control" value="<%= j.judul_sk %>"></div>
+        <div class="col-12"><label class="form-label">Deskripsi</label><textarea name="deskripsi" class="form-control" rows="2"><%= j.deskripsi %></textarea></div>
+      </div></div>
+
+      <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center">Komponen dana per pencairan
+        <button type="button" class="btn btn-sm btn-outline-primary" data-add-row="#komponen"><i class="bi bi-plus"></i> Komponen</button></div>
+        <div class="card-body">
+          <p class="small text-muted mb-2">Nominal default per pencairan. Bila penerima memiliki “Jumlah UKT dari sponsor” sendiri (dari impor rekap), nominal penerima yang dipakai.</p>
+          <table class="table table-sm"><thead><tr><th>Nama komponen</th><th style="width:28%">Nominal (Rp)</th><th style="width:22%">Dibayar ke</th><th></th></tr></thead>
+            <tbody id="komponen">
+            <% (komponen.length ? komponen : [{}]).forEach(function(k){ %>
+              <tr><td><input name="k_nama[]" class="form-control form-control-sm" value="<%= k.nama %>"></td>
+                <td><input name="k_nominal[]" type="number" min="0" class="form-control form-control-sm" value="<%= k.nominal %>"></td>
+                <td><select name="k_ke[]" class="form-select form-select-sm"><option value="mahasiswa">Mahasiswa</option><option value="kampus" <%= k.dibayar_ke==='kampus'?'selected':'' %>>Kampus</option></select></td>
+                <td><button type="button" class="btn btn-sm btn-link text-danger" data-del-row><i class="bi bi-x-lg"></i></button></td></tr>
+            <% }) %>
+            </tbody>
+          </table>
+          <template data-row-for="#komponen"><tr><td><input name="k_nama[]" class="form-control form-control-sm"></td><td><input name="k_nominal[]" type="number" min="0" class="form-control form-control-sm"></td><td><select name="k_ke[]" class="form-select form-select-sm"><option value="mahasiswa">Mahasiswa</option><option value="kampus">Kampus</option></select></td><td><button type="button" class="btn btn-sm btn-link text-danger" data-del-row><i class="bi bi-x-lg"></i></button></td></tr></template>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card mb-3"><div class="card-header">Kuota & pencairan</div><div class="card-body row g-3">
+        <div class="col-6"><label class="form-label">Kuota penerima</label><input name="kuota" type="number" min="0" class="form-control" value="<%= j.kuota %>"></div>
+        <div class="col-6"><label class="form-label">Durasi (semester)</label><input name="durasi_semester" type="number" min="1" max="14" class="form-control" value="<%= j.durasi_semester %>"></div>
+        <div class="col-12"><label class="form-label">Skema pencairan</label>
+          <select name="skema_pencairan" class="form-select"><% Object.entries(h.LABEL.skema).forEach(function([k,v]){ %><option value="<%= k %>" <%= j.skema_pencairan===k?'selected':'' %>><%= v %></option><% }) %></select></div>
+      </div></div>
+      <div class="card mb-3"><div class="card-header">Syarat</div><div class="card-body row g-3">
+        <div class="col-6"><label class="form-label">IPK minimal</label><input name="min_ipk" type="number" step="0.01" min="0" max="4" class="form-control" value="<%= j.min_ipk %>"></div>
+        <div class="col-6"><label class="form-label">Desil maksimal</label>
+          <select name="max_desil" class="form-select"><option value="">Tanpa batas</option><% for (let d=1; d<=10; d++){ %><option value="<%= d %>" <%= Number(j.max_desil)===d?'selected':'' %>>Desil <%= d %></option><% } %></select></div>
+        <div class="col-12"><label class="form-label">Kehadiran pembinaan minimal (%)</label><input name="min_kehadiran_pembinaan" type="number" step="1" min="0" max="100" class="form-control" value="<%= j.min_kehadiran_pembinaan %>"></div>
+        <div class="col-12">
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="wajib_laporan_akademik" id="wla" <%= j.wajib_laporan_akademik?'checked':'' %>><label class="form-check-label" for="wla">Wajib laporan akademik</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="wajib_laporan_keuangan" id="wlk" <%= j.wajib_laporan_keuangan?'checked':'' %>><label class="form-check-label" for="wlk">Wajib laporan keuangan</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="wajib_laporan_tagihan" id="wlt" <%= j.wajib_laporan_tagihan?'checked':'' %>><label class="form-check-label" for="wlt">Wajib laporan tagihan perkuliahan</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="wajib_krs" id="wkrs" <%= j.wajib_krs?'checked':'' %>><label class="form-check-label" for="wkrs">Wajib sudah KRS (syarat pencairan)</label></div>
+        </div>
+      </div></div>
+      <div class="card mb-3"><div class="card-header">Jalur penerimaan & status</div><div class="card-body">
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="terima_jalur_pmb" id="jp" <%= j.terima_jalur_pmb?'checked':'' %>><label class="form-check-label" for="jp">Jalur Penerimaan Mahasiswa Baru (PMB)</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="terima_jalur_rekomendasi" id="jr" <%= j.terima_jalur_rekomendasi?'checked':'' %>><label class="form-check-label" for="jr">Jalur rekomendasi Wakil Dekan III</label></div>
+        <hr>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="aktif" id="ak" <%= j.aktif?'checked':'' %>><label class="form-check-label" for="ak">Aktif</label></div>
+      </div></div>
+    </div>
+  </div>
+  <a href="/master/jenis" class="btn btn-outline-secondary">Batal</a>
+  <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Simpan</button>
+</form>
+<%- include('../partials/footer') %>

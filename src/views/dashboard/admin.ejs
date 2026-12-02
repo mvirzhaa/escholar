@@ -1,0 +1,88 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Dashboard', subtitle: 'Periode aktif: <b>' + h.escapeHtml(periode.nama) + '</b>' }) %>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3"><a href="/penerima" class="text-decoration-none text-reset"><div class="card stat ok"><div class="card-body"><div class="lbl">Penerima aktif</div><div class="val"><%= h.angka(stat.penerima_aktif) %></div><div class="small text-muted">+ <%= h.angka(stat.afirmasi) %> jalur afirmasi · <%= stat.peringatan %> peringatan</div></div></div></a></div>
+  <div class="col-6 col-xl-3"><a href="/penerima?krs=belum" class="text-decoration-none text-reset"><div class="card stat bad"><div class="card-body"><div class="lbl">Belum KRS</div><div class="val"><%= stat.belum_krs %></div><div class="small text-muted"><%= stat.pengajuan %> pengajuan beasiswa diproses</div></div></div></a></div>
+  <div class="col-6 col-xl-3"><a href="/verifikasi" class="text-decoration-none text-reset"><div class="card stat warn"><div class="card-body"><div class="lbl">Laporan menunggu verifikasi</div><div class="val"><%= stat.laporan_menunggu %></div><div class="small text-muted">akademik & keuangan</div></div></div></a></div>
+  <div class="col-6 col-xl-3"><a href="/pencairan" class="text-decoration-none text-reset"><div class="card stat ok"><div class="card-body"><div class="lbl">Dana dicairkan semester ini</div><div class="val fs-5"><%= h.rp(stat.dana_periode) %></div><div class="small text-muted">nilai UKT sponsor <%= h.rp(stat.nilai_sponsor) %> · <%= stat.pencairan_ditunda %> ditunda</div></div></div></a></div>
+</div>
+
+<% if (stat.usulan_berhenti > 0) { %>
+<div class="alert alert-warning d-flex justify-content-between align-items-center">
+  <span><i class="bi bi-exclamation-triangle me-1"></i>Ada <b><%= stat.usulan_berhenti %></b> usulan pemberhentian beasiswa menunggu keputusan.</span>
+  <a href="/pemberhentian?status=diusulkan" class="btn btn-sm btn-warning">Tinjau</a>
+</div>
+<% } %>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header">Tren dana dicairkan (12 bulan terakhir)</div>
+      <div class="card-body"><div class="chart-box"><canvas id="chTren"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between">Penerima per fakultas <a class="small" href="/laporan/rekap">Rekap</a></div>
+      <div class="card-body"><div class="chart-box"><canvas id="chFak"></canvas></div></div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">Kuota & penyerapan per jenis beasiswa</div>
+      <div class="table-responsive" style="max-height:420px">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Jenis</th><th class="text-end">Kuota</th><th class="text-end">Terisi</th><th style="width:30%">Keterisian</th><th class="text-end">Dana semester ini</th></tr></thead>
+          <tbody>
+          <% perJenis.forEach(function(j){ const pct = j.kuota ? Math.round(100*j.terisi/j.kuota) : 0; %>
+            <tr>
+              <td><a href="/penerima?jenis=<%= j.id %>"><%= j.nama %></a></td>
+              <td class="text-end"><%= j.kuota %></td><td class="text-end"><%= j.terisi %></td>
+              <td><div class="progress" style="height:8px"><div class="progress-bar <%= pct>=100?'bg-success':'' %>" style="width:<%= Math.min(pct,100) %>%"></div></div><small class="text-muted"><%= pct %>%</small></td>
+              <td class="text-end"><%= h.rp(j.dana) %></td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">Kegiatan pembinaan mendatang <a href="/pembinaan" class="small">Semua</a></div>
+      <ul class="list-group list-group-flush">
+        <% if (!kegiatan.length) { %><li class="list-group-item text-muted">Belum ada jadwal.</li><% } %>
+        <% kegiatan.forEach(function(k){ %>
+          <li class="list-group-item">
+            <a href="/pembinaan/<%= k.id %>" class="fw-semibold"><%= k.judul %></a>
+            <div class="small text-muted"><i class="bi bi-calendar"></i> <%= h.tgl(k.tanggal) %> · <%= String(k.jam_mulai).slice(0,5) %> · <%= k.lokasi %></div>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const tren = <%- h.json(tren) %>;
+  const bulan = [...new Set(tren.map(r => r.bulan))];
+  const kode = [...new Set(tren.map(r => r.kode))];
+  new Chart(document.getElementById('chTren'), {
+    type: 'bar',
+    data: { labels: bulan, datasets: kode.map((k, i) => ({ label: k, backgroundColor: PALET[i % PALET.length],
+      data: bulan.map(b => { const r = tren.find(x => x.bulan === b && x.kode === k); return r ? Number(r.total) : 0; }) })) },
+    options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: v => (v/1e6) + ' jt' } } },
+      plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': ' + rupiah(c.raw) } } } }
+  });
+  const fak = <%- h.json(perFakultas) %>;
+  new Chart(document.getElementById('chFak'), {
+    type: 'bar',
+    data: { labels: fak.map(f => f.kode), datasets: [{ label: 'Beasiswa', data: fak.map(f => f.beasiswa), backgroundColor: '#1f4e79' }, { label: 'Afirmasi', data: fak.map(f => f.afirmasi), backgroundColor: '#f59e0b' }] },
+    options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, ticks: { precision: 0 } } } }
+  });
+})();
+</script>
+<%- include('../partials/footer') %>

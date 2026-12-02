@@ -1,0 +1,7 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h1 class="h4 mb-0"><%= title %></h1>
+    <% if (typeof subtitle !== 'undefined' && subtitle) { %><div class="text-muted small"><%- subtitle %></div><% } %>
+  </div>
+  <div class="d-flex gap-2 no-print"><%- typeof actions !== 'undefined' ? actions : '' %></div>
+</div>

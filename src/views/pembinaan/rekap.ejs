@@ -1,0 +1,22 @@
+<%- include('../partials/header') %>
+<% const qs = new URLSearchParams(Object.assign({}, query, { format: 'csv' })).toString(); %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Periode ' + h.escapeHtml(periode.nama) + ' · (hadir + sakit) ÷ kegiatan wajib yang sudah berlangsung',
+  actions: '<a href="?' + qs + '" class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i>Ekspor</a>' }) %>
+<form class="card card-body filter-bar mb-3 d-flex flex-row flex-wrap gap-2">
+  <select name="periode" class="form-select" style="max-width:200px"><% periodeList.forEach(function(p){ %><option value="<%= p.id %>" <%= p.id===periode.id?'selected':'' %>><%= p.nama %></option><% }) %></select>
+  <select name="jenis" class="form-select" style="max-width:240px"><option value="">Semua beasiswa</option><% jenisList.forEach(function(j){ %><option value="<%= j.id %>" <%= query.jenis==j.id?'selected':'' %>><%= j.nama %></option><% }) %></select>
+  <select name="fakultas" class="form-select" style="max-width:120px"><option value="">Fakultas</option><% fakultasList.forEach(function(f){ %><option value="<%= f.id %>" <%= query.fakultas==f.id?'selected':'' %>><%= f.kode %></option><% }) %></select>
+  <div class="form-check align-self-center"><input class="form-check-input" type="checkbox" name="bawah" value="1" id="bw" <%= query.bawah?'checked':'' %>><label class="form-check-label" for="bw">Hanya di bawah batas</label></div>
+  <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i></button>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>NPM</th><th>Nama</th><th>Fak</th><th>Beasiswa</th><th class="text-end">Wajib</th><th class="text-end">Hadir</th><th class="text-end">Sakit</th><th class="text-end">Izin</th><th class="text-end">Alpa</th><th class="text-end">%</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="10" class="text-muted">Belum ada kegiatan wajib yang berlangsung.</td></tr><% } %>
+  <% rows.forEach(function(r){ const bawah = Number(r.persentase) < Number(r.min_kehadiran_pembinaan); %>
+    <tr class="<%= bawah ? 'table-danger' : '' %>"><td><a href="/mahasiswa/<%= r.mahasiswa_id %>"><%= r.nim %></a></td><td><%= r.nama %></td><td class="small"><%= r.fakultas %></td><td class="small"><%= r.jenis %></td>
+      <td class="text-end"><%= r.total_kegiatan %></td><td class="text-end"><%= r.hadir %></td><td class="text-end"><%= r.sakit %></td><td class="text-end"><%= r.izin %></td><td class="text-end"><%= r.alpa %></td>
+      <td class="text-end fw-semibold"><%= Number(r.persentase) %>%</td></tr>
+  <% }) %>
+  </tbody></table></div></div>
+<%- include('../partials/footer') %>

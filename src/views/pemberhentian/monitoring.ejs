@@ -1,0 +1,42 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: rows.length + ' dari ' + total + ' penerima aktif perlu perhatian · periode ' + h.escapeHtml(periode.nama) }) %>
+<% const LBL = { ipk: 'IPK di bawah syarat', krs: 'Belum KRS', siakad: 'Non-aktif/cuti SIAKAD', akademik: 'Status akademik', hadir: 'Kehadiran kurang', laporan: 'Laporan belum disetujui' }; %>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="?<%= new URLSearchParams(Object.assign({}, query, { isu: '' })).toString() %>" class="btn btn-sm <%= !query.isu ? 'btn-primary' : 'btn-outline-primary' %>">Semua</a>
+  <% Object.entries(LBL).forEach(function([k,v]){ %>
+    <a href="?<%= new URLSearchParams(Object.assign({}, query, { isu: k })).toString() %>" class="btn btn-sm <%= query.isu===k ? 'btn-danger' : 'btn-outline-danger' %>"><%= v %> <span class="badge text-bg-light"><%= hitung[k] || 0 %></span></a>
+  <% }) %>
+</div>
+<form class="card card-body filter-bar mb-3 d-flex flex-row flex-wrap gap-2">
+  <input type="hidden" name="isu" value="<%= query.isu %>">
+  <select name="periode" class="form-select" style="max-width:200px"><% periodeList.forEach(function(p){ %><option value="<%= p.id %>" <%= p.id===periode.id?'selected':'' %>><%= p.nama %></option><% }) %></select>
+  <select name="jenis" class="form-select" style="max-width:240px"><option value="">Semua beasiswa</option><% jenisList.forEach(function(j){ %><option value="<%= j.id %>" <%= query.jenis==j.id?'selected':'' %>><%= j.nama %></option><% }) %></select>
+  <% if (user.role !== 'wadek3') { %><select name="fakultas" class="form-select" style="max-width:120px"><option value="">Fakultas</option><% fakultasList.forEach(function(f){ %><option value="<%= f.id %>" <%= query.fakultas==f.id?'selected':'' %>><%= f.kode %></option><% }) %></select><% } %>
+  <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i></button>
+</form>
+<form method="post" action="/monitoring/peringatan">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% if (isOps) { %>
+  <div class="card card-body mb-2 d-flex flex-row flex-wrap gap-2 align-items-center">
+    <span class="small text-muted">Terbitkan surat peringatan (tingkat naik otomatis SP1→SP3) untuk yang dicentang:</span>
+    <input name="nomor_surat" class="form-control form-control-sm" style="max-width:200px" placeholder="Nomor surat">
+    <input name="alasan" class="form-control form-control-sm" style="max-width:320px" placeholder="Alasan peringatan" required>
+    <button class="btn btn-sm btn-warning" data-confirm="Terbitkan surat peringatan?">Terbitkan SP</button>
+  </div>
+  <% } %>
+  <div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead><tr><% if (isOps) { %><th><input type="checkbox" data-check-all="ids"></th><% } %><th>NPM</th><th>Nama</th><th>Fak</th><th>Beasiswa</th><th>Masalah</th><th>SP</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <% if (!rows.length) { %><tr><td colspan="9" class="text-muted">Tidak ada penerima bermasalah.</td></tr><% } %>
+    <% rows.forEach(function(r){ %>
+      <tr><% if (isOps) { %><td><input type="checkbox" name="ids" value="<%= r.id %>"></td><% } %>
+        <td><a href="/mahasiswa/<%= r.mahasiswa_id %>"><%= r.nim %></a></td><td><%= r.nama %></td><td class="small"><%= r.fakultas %></td><td class="small"><%= r.jenis %></td>
+        <td class="small"><% r.isu.forEach(function(i){ %><span class="badge text-bg-danger me-1"><%= i[1] %></span><% }) %></td>
+        <td><%= r.sp ? 'SP' + r.sp : '-' %></td><td><%- h.badge(r.status) %><% if (r.diusulkan) { %> <span class="badge text-bg-dark">diusulkan berhenti</span><% } %></td>
+        <td class="text-end text-nowrap">
+          <% if (!r.diusulkan) { %><a class="btn btn-sm btn-outline-danger" href="/pemberhentian/baru?penerima=<%= r.id %>">Usul berhenti</a><% } %>
+        </td></tr>
+    <% }) %>
+    </tbody></table></div></div>
+</form>
+<%- include('../partials/footer') %>

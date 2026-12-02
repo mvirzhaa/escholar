@@ -1,0 +1,26 @@
+{
+  "name": "escholar",
+  "version": "1.0.0",
+  "description": "eScholar - Sistem Informasi Manajemen Beasiswa Mahasiswa (Node.js + PostgreSQL)",
+  "main": "src/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:init": "node scripts/db.js init",
+    "db:import": "node scripts/db.js import",
+    "db:reset": "node scripts/db.js reset"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "connect-pg-simple": "^10.0.0",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "multer": "^2.0.2",
+    "pg": "^8.13.1"
+  }
+}

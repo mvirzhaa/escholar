@@ -1,0 +1,14 @@
+<%- include('../partials/header') %>
+<% const qs = new URLSearchParams(Object.assign({}, query, { format: 'csv' })).toString(); %>
+<div class="no-print"><%- include('../partials/page-title', { title: title, subtitle: rows.length + ' penerima · ' + h.escapeHtml(periode.nama),
+  actions: '<a href="?' + qs + '" class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i>Ekspor (format sheet BAAK)</a> <button onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer"></i></button>' }) %></div>
+<div class="card"><div class="card-body">
+  <div class="text-center fw-bold mb-3"><div>DATA PENERIMA <%= jenis.nama.toUpperCase() %></div><div>PERIODE <%= periode.kode.endsWith('1') ? 'GANJIL' : 'GENAP' %> T.A <%= periode.nama.split(' ')[0] %></div><div><%= config.institusi.toUpperCase() %></div></div>
+  <div class="table-responsive"><table class="table table-bordered table-sm" style="font-size:.8rem">
+    <thead><tr><th>NO</th><th>NO PENDAFTARAN</th><th>NPM</th><th>NAMA</th><th>FAKULTAS</th><th>PROGRAM STUDI</th><th>KOMPONEN BIAYA YANG DITANGGUNG</th><th class="text-end">JUMLAH UKT DARI SPONSOR</th><th>KETERANGAN</th><th>KRS</th></tr></thead>
+    <tbody><% rows.forEach(function(r){ %><tr><td><%= r.no %></td><td><%= r.no_pendaftaran %></td><td><%= r.nim %></td><td><%= r.nama %></td><td><%= r.singkatan %></td><td><%= r.prodi %></td>
+      <td><%= r.komponen_ditanggung %></td><td class="text-end"><%= r.nominal_sponsor ? h.angka(r.nominal_sponsor) : '' %></td><td class="small"><%= r.keterangan %><%= r.catatan ? ' · ' + r.catatan : '' %></td><td><%= h.LABEL.krs[r.status_krs] || '' %></td></tr><% }) %>
+      <tr class="fw-bold"><td colspan="7" class="text-end">TOTAL</td><td class="text-end"><%= h.angka(total) %></td><td colspan="2"></td></tr></tbody>
+  </table></div>
+</div></div>
+<%- include('../partials/footer') %>

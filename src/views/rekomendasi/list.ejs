@@ -1,0 +1,18 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Jalur penerimaan melalui rekomendasi Wakil Dekan III',
+  actions: user.role === 'wadek3' ? '<a href="/rekomendasi/baru" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Buat rekomendasi</a>' : '' }) %>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Tanggal</th><th>Mahasiswa</th><th>Beasiswa</th><th>No. surat</th><% if (isOps) { %><th>Perekomendasi</th><% } %><th>Desil</th><th>Status</th><th>Catatan</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="8" class="text-muted">Belum ada rekomendasi.</td></tr><% } %>
+  <% rows.forEach(function(r){ %>
+    <tr><td><%= h.tgl(r.tanggal_rekomendasi) %></td>
+      <td><%= r.nama %><div class="small text-muted"><%= r.nim %> · <%= r.prodi %></div></td>
+      <td><%= r.jenis %></td><td class="small"><%= r.nomor_surat_rekomendasi %><% if (r.berkas_path) { %> <a href="/berkas/<%= r.berkas_path %>" target="_blank"><i class="bi bi-paperclip"></i></a><% } %></td>
+      <% if (isOps) { %><td class="small"><%= r.perekomendasi %><div class="text-muted"><%= r.fakultas %></div></td><% } %>
+      <td><%- h.desilBadge(r.desil) %></td>
+      <td><% if (isOps) { %><a href="/penerimaan/<%= r.id %>"><%- h.badge(r.status) %></a><% } else { %><%- h.badge(r.status) %><% } %></td>
+      <td class="small"><%= r.catatan_verifikasi || '' %></td></tr>
+  <% }) %>
+  </tbody></table></div></div>
+<%- include('../partials/footer') %>

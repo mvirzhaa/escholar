@@ -1,0 +1,22 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Dashboard Wakil Dekan III', subtitle: 'Periode aktif: ' + h.escapeHtml(periode.nama),
+  actions: '<a href="/rekomendasi/baru" class="btn btn-primary"><i class="bi bi-award me-1"></i>Buat rekomendasi</a>' }) %>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card stat ok"><div class="card-body"><div class="lbl">Penerima di fakultas</div><div class="val"><%= stat.penerima %></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat warn"><div class="card-body"><div class="lbl">Status peringatan</div><div class="val"><%= stat.peringatan %></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat"><div class="card-body"><div class="lbl">Rekomendasi diproses</div><div class="val"><%= stat.rekom_proses %></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat ok"><div class="card-body"><div class="lbl">Rekomendasi disetujui</div><div class="val"><%= stat.rekom_setuju %> <small class="fs-6 text-muted">/ <%= stat.rekom_total %></small></div></div></div></div>
+</div>
+<div class="card">
+  <div class="card-header">Rekomendasi terbaru</div>
+  <div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Tanggal</th><th>Mahasiswa</th><th>Beasiswa</th><th>No. surat</th><th>Status</th></tr></thead>
+    <tbody>
+    <% if (!rekom.length) { %><tr><td colspan="5" class="text-muted">Belum ada rekomendasi.</td></tr><% } %>
+    <% rekom.forEach(function(r){ %>
+      <tr><td><%= h.tgl(r.tanggal_rekomendasi || r.created_at) %></td><td><%= r.nim %> · <%= r.nama %></td><td><%= r.jenis %></td><td><%= r.nomor_surat_rekomendasi %></td><td><%- h.badge(r.status) %></td></tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../partials/footer') %>

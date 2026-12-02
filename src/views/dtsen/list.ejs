@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+<% const qs = new URLSearchParams(Object.assign({}, query, { format: 'csv' })).toString(); %>
+<%- include('../partials/page-title', { title: title, subtitle: rows.length + ' data ditampilkan · rujukan prioritas ekonomi saat seleksi & pergantian penerima',
+  actions: '<a href="?' + qs + '" class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i>Ekspor</a>' + (isOps ? ' <a href="/dtsen/cek" class="btn btn-primary"><i class="bi bi-search me-1"></i>Cek & catat</a>' : '') }) %>
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <form class="card card-body filter-bar d-flex flex-row flex-wrap gap-2 h-100">
+      <input name="q" class="form-control" style="max-width:200px" placeholder="NIK / nama" value="<%= query.q %>">
+      <select name="desil_min" class="form-select" style="max-width:120px"><option value="">Desil dari</option><% for (let d=1; d<=10; d++){ %><option <%= query.desil_min==d?'selected':'' %>><%= d %></option><% } %></select>
+      <select name="desil_max" class="form-select" style="max-width:120px"><option value="">s.d.</option><% for (let d=1; d<=10; d++){ %><option <%= query.desil_max==d?'selected':'' %>><%= d %></option><% } %></select>
+      <input name="kab" class="form-control" style="max-width:170px" placeholder="Kab/Kota" value="<%= query.kab %>">
+      <input name="kec" class="form-control" style="max-width:150px" placeholder="Kecamatan" value="<%= query.kec %>">
+      <select name="program" class="form-select" style="max-width:140px"><option value="">Program</option><% program.forEach(function(p){ %><option <%= query.program===p?'selected':'' %>><%= p %></option><% }) %></select>
+      <select name="status" class="form-select" style="max-width:230px"><option value="">Semua orang</option>
+        <% [['mahasiswa','Terdaftar sebagai mahasiswa'],['belum_penerima','Mahasiswa, belum menerima beasiswa'],['penerima','Penerima beasiswa aktif'],['bukan','Bukan mahasiswa']].forEach(function(s){ %><option value="<%= s[0] %>" <%= query.status===s[0]?'selected':'' %>><%= s[1] %></option><% }) %></select>
+      <select name="sumber" class="form-select" style="max-width:170px"><option value="">Semua sumber</option><% ['import_dinsos','cek_manual','api_integrasi','pmb'].forEach(function(s){ %><option <%= query.sumber===s?'selected':'' %>><%= s %></option><% }) %></select>
+      <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filter</button>
+    </form>
+  </div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body"><div class="chart-box sm"><canvas id="ch"></canvas></div></div></div></div>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>NIK</th><th>Nama</th><th>Desil</th><th>Program</th><th>Wilayah</th><th>Mahasiswa</th><th>Beasiswa</th><th>Sumber</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="9" class="text-muted">Belum ada data. Impor data Dinas Sosial atau catat hasil cek manual.</td></tr><% } %>
+  <% rows.forEach(function(r){ %><tr><td class="small"><%= r.nik %></td><td><%= r.nama %></td><td><%- h.desilBadge(r.desil) %></td><td class="small"><%= (r.program_bansos || []).join(', ') %></td>
+    <td class="small"><%= r.kecamatan %>, <%= r.kabupaten_kota %></td><td><% if (r.mahasiswa_id) { %><a href="/mahasiswa/<%= r.mahasiswa_id %>"><%= r.nim %></a><% } %></td>
+    <td class="small"><%= r.beasiswa || '' %></td><td class="small"><%= r.sumber %> <%- h.badge(r.status_verifikasi) %></td>
+    <td><% if (isOps) { %><a href="/dtsen/cek?nik=<%= r.nik %>" class="btn btn-sm btn-outline-primary">Perbarui</a><% } %></td></tr><% }) %>
+  </tbody></table></div></div>
+<script>new Chart(document.getElementById('ch'), { type: 'bar', data: { labels: <%- h.json(sebaran.map(s => s.desil ? 'D' + s.desil : 'Tdk')) %>, datasets: [{ data: <%- h.json(sebaran.map(s => s.n)) %>, backgroundColor: '#2e75b6' }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false }, title: { display: true, text: 'Sebaran desil' } } } });</script>
+<%- include('../partials/footer') %>

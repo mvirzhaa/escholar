@@ -1,0 +1,21 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Hanya Admin BAAK' }) %>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-header">Kop & penandatangan rekap</div><div class="card-body">
+    <form method="post" class="row g-3"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% KUNCI.forEach(function([k, label]){ %><div class="col-md-6"><label class="form-label"><%= label %></label><input name="<%= k %>" class="form-control" value="<%= set[k] %>"></div><% }) %>
+      <div class="col-12"><button class="btn btn-primary">Simpan</button></div>
+    </form></div></div></div>
+  <div class="col-lg-5"><div class="card"><div class="card-header">Konfigurasi server (.env)</div><div class="card-body small">
+    <table class="table table-sm mb-0">
+      <tr><td>Domain email mahasiswa</td><td><code><%= cfg.mahasiswa.emailDomain %></code></td></tr>
+      <tr><td>Password awal mahasiswa</td><td><code><%= cfg.mahasiswa.passwordAwal %></code></td></tr>
+      <tr><td>Wajib ganti password awal</td><td><%= cfg.mahasiswa.wajibGantiPassword ? 'ya' : 'tidak' %></td></tr>
+      <tr><td>Durasi kode presensi</td><td><%= cfg.presensiTokenMenit %> menit</td></tr>
+      <tr><td>Penyedia data desil</td><td><%= cfg.desil.provider %></td></tr>
+      <tr><td>Batas unggah</td><td><%= cfg.maxUploadMb %> MB</td></tr>
+    </table>
+    <p class="text-muted mt-2 mb-0">Ubah nilai di file <code>.env</code> lalu mulai ulang aplikasi.</p>
+  </div></div></div>
+</div>
+<%- include('../partials/footer') %>

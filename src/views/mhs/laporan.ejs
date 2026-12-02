@@ -1,0 +1,45 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Laporan setiap semester menjadi syarat pencairan beasiswa semester berikutnya' }) %>
+<div class="alert alert-info small">
+  <b>Alur:</b> isi laporan → simpan draf → <b>Ajukan</b> → diverifikasi operator BAAK (disetujui / diminta revisi).
+  Laporan akademik & keuangan semester <i>N</i> yang disetujui diperlukan untuk pencairan semester <i>N+1</i>;
+  laporan tagihan perkuliahan semester berjalan diperlukan untuk pencairan semester berjalan.
+</div>
+<% penerima.forEach(function(pb){ %>
+<div class="card mb-3">
+  <div class="card-header"><%= pb.jenis %> <%- h.badge(pb.status) %></div>
+  <div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Periode</th><th>Laporan akademik</th><th>Laporan keuangan</th><th>Laporan tagihan perkuliahan</th></tr></thead>
+    <tbody>
+    <% if (!pb.periode.length) { %><tr><td colspan="4" class="text-muted">Belum ada periode laporan.</td></tr><% } %>
+    <% pb.periode.forEach(function(p){ const la = pb.la[p.id], lk = pb.lk[p.id], lt = pb.lt[p.id]; %>
+      <tr>
+        <td class="fw-semibold"><%= p.nama %></td>
+        <td>
+          <% if (!pb.wajib_laporan_akademik) { %><span class="text-muted small">tidak diwajibkan</span><% } else { %>
+          <%- la ? h.badge(la.status) : '<span class="badge text-bg-light border">belum diisi</span>' %>
+          <% if (la) { %><span class="small ms-1">IPK <%= Number(la.ipk).toFixed(2) %></span><% } %>
+          <a class="btn btn-sm btn-outline-primary ms-2" href="/mhs/laporan/<%= pb.id %>/<%= p.id %>/akademik"><%= !la || ['draft','revisi'].includes(la.status) ? 'Isi / ubah' : 'Lihat' %></a>
+          <% if (la && la.status === 'revisi') { %><div class="small text-danger mt-1"><i class="bi bi-chat-left-text"></i> <%= la.catatan_verifikator %></div><% } %>
+          <% } %>
+        </td>
+        <td>
+          <% if (!pb.wajib_laporan_keuangan) { %><span class="text-muted small">tidak diwajibkan</span><% } else { %>
+          <%- lk ? h.badge(lk.status) : '<span class="badge text-bg-light border">belum diisi</span>' %>
+          <a class="btn btn-sm btn-outline-primary ms-2" href="/mhs/laporan/<%= pb.id %>/<%= p.id %>/keuangan"><%= !lk || ['draft','revisi'].includes(lk.status) ? 'Isi / ubah' : 'Lihat' %></a>
+          <% if (lk && lk.status === 'revisi') { %><div class="small text-danger mt-1"><i class="bi bi-chat-left-text"></i> <%= lk.catatan_verifikator %></div><% } %>
+          <% } %>
+        </td>
+        <td>
+          <% if (!pb.wajib_laporan_tagihan) { %><span class="text-muted small">tidak diwajibkan</span><% } else { %>
+          <%- lt ? h.badge(lt.status) : '<span class="badge text-bg-light border">belum diisi</span>' %>
+          <a class="btn btn-sm btn-outline-primary ms-2" href="/mhs/laporan/<%= pb.id %>/<%= p.id %>/tagihan"><%= !lt || ['draft','revisi'].includes(lt.status) ? 'Isi / ubah' : 'Lihat' %></a>
+          <% if (lt && lt.status === 'revisi') { %><div class="small text-danger mt-1"><i class="bi bi-chat-left-text"></i> <%= lt.catatan_verifikator %></div><% } %>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody></table></div>
+</div>
+<% }) %>
+<%- include('../partials/footer') %>

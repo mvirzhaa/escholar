@@ -1,0 +1,58 @@
+<%
+  // Grafik kemajuan pendidikan: IPS & IPK per semester + kehadiran pembinaan
+  const minIpk = penerima.length ? Math.max(...penerima.map(p => Number(p.min_ipk))) : null;
+  const labelsA = akademik.map(a => a.periode + ' (smt ' + a.semester_ke + ')');
+%>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-header">Grafik kemajuan akademik (IPS & IPK)</div>
+      <div class="card-body">
+        <% if (!akademik.length) { %><p class="text-muted mb-0">Belum ada laporan akademik.</p><% } else { %>
+        <div class="chart-box"><canvas id="chIpk"></canvas></div>
+        <% } %>
+      </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-header">Kehadiran pembinaan per semester</div>
+      <div class="card-body">
+        <% if (!kehadiran.length) { %><p class="text-muted mb-0">Belum ada kegiatan wajib.</p><% } else { %>
+        <div class="chart-box"><canvas id="chHadir"></canvas></div>
+        <% } %>
+      </div></div>
+  </div>
+  <div class="col-12">
+    <div class="card"><div class="card-header">Riwayat laporan akademik</div>
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Periode</th><th>Smt</th><th class="text-end">IPS</th><th class="text-end">IPK</th><th class="text-end">SKS smt</th><th class="text-end">SKS kum.</th><th>Prestasi</th><th>Status</th></tr></thead>
+        <tbody>
+        <% akademik.forEach(function(a, i){ const prev = i ? akademik[i-1] : null; const delta = prev ? (a.ipk - prev.ipk) : null; %>
+          <tr><td><%= a.periode %></td><td><%= a.semester_ke %></td><td class="text-end"><%= Number(a.ips).toFixed(2) %></td>
+            <td class="text-end fw-semibold <%= minIpk && a.ipk < minIpk ? 'text-danger' : '' %>"><%= Number(a.ipk).toFixed(2) %>
+              <% if (delta !== null) { %><small class="<%= delta >= 0 ? 'text-success' : 'text-danger' %>"><%= delta >= 0 ? '▲' : '▼' %><%= Math.abs(delta).toFixed(2) %></small><% } %></td>
+            <td class="text-end"><%= a.sks_semester %></td><td class="text-end"><%= a.sks_kumulatif %></td><td class="small"><%= a.prestasi || '-' %></td><td><%- h.badge(a.status) %></td></tr>
+        <% }) %>
+        </tbody></table></div></div>
+  </div>
+</div>
+<script>
+(function(){
+  const ak = <%- h.json(akademik.map(a => ({ ips: Number(a.ips), ipk: Number(a.ipk) }))) %>;
+  const labels = <%- h.json(labelsA) %>;
+  const minIpk = <%- h.json(minIpk) %>;
+  if (document.getElementById('chIpk')) {
+    const ds = [
+      { label: 'IPS', data: ak.map(a => a.ips), borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: .3 },
+      { label: 'IPK', data: ak.map(a => a.ipk), borderColor: '#1f4e79', backgroundColor: '#1f4e79', borderWidth: 3, tension: .3 },
+    ];
+    if (minIpk) ds.push({ label: 'IPK minimal', data: ak.map(() => minIpk), borderColor: '#dc2626', borderDash: [6,4], pointRadius: 0, borderWidth: 1.5 });
+    new Chart(document.getElementById('chIpk'), { type: 'line', data: { labels, datasets: ds },
+      options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 4 } } } });
+  }
+  const kh = <%- h.json(kehadiran.map(k => ({ p: k.periode, v: Number(k.persentase) }))) %>;
+  if (document.getElementById('chHadir')) {
+    new Chart(document.getElementById('chHadir'), { type: 'bar',
+      data: { labels: kh.map(k => k.p), datasets: [{ label: '% kehadiran', data: kh.map(k => k.v), backgroundColor: kh.map(k => k.v >= 75 ? '#16a34a' : '#dc2626') }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100 } } } });
+  }
+})();
+</script>

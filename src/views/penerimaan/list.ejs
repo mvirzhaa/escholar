@@ -1,0 +1,44 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Pengajuan beasiswa', subtitle: 'Jalur PMB & rekomendasi Wakil Dekan III — diurutkan menurut skor prioritas',
+  actions: isOps ? '<a href="/penerimaan/pmb/baru" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Input jalur PMB</a>' : '' }) %>
+
+<div class="row g-3 mb-3">
+<% kuota.forEach(function(k){ %>
+  <div class="col-md-4"><div class="card stat <%= k.terisi >= k.kuota ? 'warn' : 'ok' %>"><div class="card-body py-2">
+    <div class="lbl"><%= k.nama %></div>
+    <div class="d-flex justify-content-between"><span class="val fs-5"><%= k.terisi %>/<%= k.kuota %></span>
+      <span class="small text-muted text-end"><%= k.antre %> antre<br><%= k.cadangan %> cadangan</span></div>
+  </div></div></div>
+<% }) %>
+</div>
+
+<form class="card card-body filter-bar mb-3 d-flex flex-row flex-wrap gap-2">
+  <input name="q" class="form-control" style="max-width:220px" placeholder="NPM / nama" value="<%= query.q %>">
+  <select name="status" class="form-select" style="max-width:180px">
+    <% [['proses','Sedang diproses'],['diajukan','Diajukan'],['diverifikasi','Diverifikasi'],['cadangan','Cadangan'],['disetujui','Disetujui'],['ditolak','Ditolak'],['','Semua status']].forEach(function(s){ %>
+      <option value="<%= s[0] %>" <%= status===s[0]?'selected':'' %>><%= s[1] %></option><% }) %>
+  </select>
+  <select name="jenis" class="form-select" style="max-width:200px"><option value="">Semua beasiswa</option><% jenisList.forEach(function(j){ %><option value="<%= j.id %>" <%= query.jenis==j.id?'selected':'' %>><%= j.nama %></option><% }) %></select>
+  <select name="jalur" class="form-select" style="max-width:200px"><option value="">Semua jalur</option><option value="PMB" <%= query.jalur==='PMB'?'selected':'' %>>PMB</option><option value="REKOMENDASI_WADEK3" <%= query.jalur==='REKOMENDASI_WADEK3'?'selected':'' %>>Rekomendasi WD III</option></select>
+  <select name="periode" class="form-select" style="max-width:200px"><option value="">Semua periode</option><% periodeList.forEach(function(p){ %><option value="<%= p.id %>" <%= query.periode==p.id?'selected':'' %>><%= p.nama %></option><% }) %></select>
+  <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i></button>
+</form>
+
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>#</th><th>Mahasiswa</th><th>Beasiswa</th><th>Jalur</th><th>Desil</th><th class="text-end">Skor</th><th>Periode</th><th>Status</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="8" class="text-muted">Tidak ada data.</td></tr><% } %>
+  <% rows.forEach(function(r){ %>
+    <tr>
+      <td><a href="/penerimaan/<%= r.id %>">#<%= r.id %></a></td>
+      <td><a href="/penerimaan/<%= r.id %>" class="fw-semibold"><%= r.nama %></a><div class="small text-muted"><%= r.nim %> · <%= r.prodi %></div></td>
+      <td><%= r.jenis %></td>
+      <td><%= h.LABEL.jalurPendek[r.jalur] %><% if (r.perekomendasi) { %><div class="small text-muted"><%= r.perekomendasi %></div><% } %></td>
+      <td><%- h.desilBadge(r.desil) %></td>
+      <td class="text-end fw-semibold"><%= r.skor !== null ? Number(r.skor).toFixed(1) : '-' %></td>
+      <td class="small"><%= r.periode %></td>
+      <td><%- h.badge(r.status) %></td>
+    </tr>
+  <% }) %>
+  </tbody></table></div></div>
+<%- include('../partials/footer') %>

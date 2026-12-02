@@ -1,0 +1,30 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Pengguna', subtitle: 'Admin: pengaturan, jenis beasiswa, pengguna · Operator: transaksi & proses bisnis. Akun mahasiswa dibuat otomatis saat impor/penetapan (login email atau NPM).' }) %>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Login terakhir</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <% rows.forEach(function(u){ %>
+      <tr class="<%= u.aktif?'':'text-muted' %>"><td><code><%= u.username %></code></td><td><%= u.nama %><div class="small text-muted"><%= u.email %></div></td>
+        <td><%= h.LABEL.role[u.role] %><% if (u.fakultas) { %><div class="small text-muted"><%= u.fakultas %></div><% } %></td>
+        <td class="small"><%= h.tglJam(u.last_login_at) %></td>
+        <td><%- u.aktif ? h.badge('aktif') : h.badge('dihentikan','nonaktif') %></td>
+        <td class="text-end text-nowrap">
+          <form class="d-inline" method="post" action="/master/users/<%= u.id %>/reset" data-confirm="Reset password <%= u.username %>?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-outline-secondary" title="Reset password"><i class="bi bi-key"></i></button></form>
+          <form class="d-inline" method="post" action="/master/users/<%= u.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-outline-<%= u.aktif?'danger':'success' %>"><%= u.aktif?'Nonaktifkan':'Aktifkan' %></button></form>
+        </td></tr>
+    <% }) %>
+    </tbody></table></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header">Tambah pengguna</div><div class="card-body">
+    <form method="post" action="/master/users"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="mb-2"><label class="form-label">Username</label><input name="username" class="form-control" required></div>
+      <div class="mb-2"><label class="form-label">Nama lengkap</label><input name="nama" class="form-control" required></div>
+      <div class="mb-2"><label class="form-label">Email</label><input type="email" name="email" class="form-control"></div>
+      <div class="mb-2"><label class="form-label">Peran</label><select name="role" class="form-select">
+        <option value="operator">Operator BAAK (proses bisnis)</option><option value="admin">Admin BAAK (pengaturan & pengguna)</option><option value="wadek3">Wakil Dekan III</option><option value="pembina">Pembina</option><option value="pimpinan">Pimpinan (lihat laporan)</option></select></div>
+      <div class="mb-2"><label class="form-label">Fakultas (untuk Wadek III)</label><select name="fakultas_id" class="form-select"><option value="">—</option><% fakultas.forEach(function(f){ %><option value="<%= f.id %>"><%= f.nama %></option><% }) %></select></div>
+      <div class="mb-3"><label class="form-label">Password awal</label><input name="password" type="text" minlength="8" class="form-control" required></div>
+      <button class="btn btn-primary">Tambah</button>
+    </form></div></div></div>
+</div>
+<%- include('../partials/footer') %>

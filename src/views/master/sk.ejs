@@ -1,0 +1,17 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Status SK per jenis beasiswa — tampil di kolom “Lampiran SK” pada rekap' }) %>
+<form class="card card-body filter-bar mb-3 d-flex flex-row gap-2"><select name="periode" class="form-select" style="max-width:220px" onchange="this.form.submit()"><% periodeList.forEach(function(p){ %><option value="<%= p.id %>" <%= p.id===periode.id?'selected':'' %>><%= p.nama %></option><% }) %></select></form>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Jenis beasiswa</th><th class="text-end">Penerima</th><th>Nomor SK</th><th>Tanggal</th><th>Status</th><th>Berkas</th><th></th></tr></thead>
+  <tbody><% rows.forEach(function(r){ %>
+    <tr><td><%= r.nama %><div class="small text-muted"><%= r.judul_sk %></div></td><td class="text-end"><%= r.penerima %></td>
+      <td colspan="5"><form method="post" action="/master/sk" enctype="multipart/form-data" class="row g-1 align-items-center">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="jenis_beasiswa_id" value="<%= r.jenis_id %>"><input type="hidden" name="periode_id" value="<%= periode.id %>">
+        <div class="col-md-4"><input name="nomor_sk" class="form-control form-control-sm" value="<%= r.nomor_sk %>" placeholder="Nomor SK"></div>
+        <div class="col-md-2"><input type="date" name="tanggal_sk" class="form-control form-control-sm" value="<%= r.tanggal_sk %>"></div>
+        <div class="col-md-2"><select name="status" class="form-select form-select-sm"><% ['draft','terbit','perbarui'].forEach(function(s){ %><option <%= (r.status||'draft')===s?'selected':'' %>><%= s %></option><% }) %></select></div>
+        <div class="col-md-2"><input type="file" name="file_sk" class="form-control form-control-sm" accept=".pdf"><% if (r.file_sk) { %><a class="small" href="/berkas/<%= r.file_sk %>" target="_blank">berkas</a><% } %></div>
+        <div class="col-md-2 d-flex gap-1"><label class="small"><input type="checkbox" name="terapkan"> ke penerima</label><button class="btn btn-sm btn-primary">Simpan</button></div>
+      </form></td></tr>
+  <% }) %></tbody></table></div></div>
+<%- include('../partials/footer') %>

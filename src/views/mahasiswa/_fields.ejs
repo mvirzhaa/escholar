@@ -1,0 +1,33 @@
+<div class="card mb-3"><div class="card-header">Identitas mahasiswa</div><div class="card-body row g-3">
+  <div class="col-md-3"><label class="form-label">NPM *</label><input name="nim" class="form-control" value="<%= m.nim %>" <%= m.id ? 'readonly' : 'required' %>></div>
+  <div class="col-md-5"><label class="form-label">Nama lengkap *</label><input name="nama" class="form-control" value="<%= m.nama %>" required></div>
+  <div class="col-md-4"><label class="form-label">NIK (16 digit)</label><input name="nik" class="form-control" value="<%= m.nik %>" pattern="\d{16}" maxlength="16" placeholder="untuk pencocokan desil DTSEN"></div>
+  <div class="col-md-4"><label class="form-label">Program studi *</label><select name="prodi_id" class="form-select" required><% prodi.forEach(function(p){ %><option value="<%= p.id %>" <%= m.prodi_id==p.id?'selected':'' %>><%= p.fak %> · <%= p.nama %></option><% }) %></select></div>
+  <div class="col-md-2"><label class="form-label">Angkatan *</label><input name="angkatan" type="number" class="form-control" value="<%= m.angkatan %>" required></div>
+  <div class="col-md-2"><label class="form-label">L/P</label><select name="jenis_kelamin" class="form-select"><option value="">-</option><option <%= m.jenis_kelamin==='L'?'selected':'' %>>L</option><option <%= m.jenis_kelamin==='P'?'selected':'' %>>P</option></select></div>
+  <div class="col-md-4"><label class="form-label">No. KK</label><input name="no_kk" class="form-control" value="<%= m.no_kk %>" maxlength="16"></div>
+  <div class="col-md-4"><label class="form-label">Email (untuk login)</label><input name="email" type="email" class="form-control" value="<%= m.email %>" placeholder="kosong = NPM@domain kampus"></div>
+  <div class="col-md-4"><label class="form-label">No. pendaftaran PMB</label><input name="no_pendaftaran" class="form-control" value="<%= m.no_pendaftaran %>"></div>
+  <div class="col-md-4"><label class="form-label">No. HP</label><input name="no_hp" class="form-control" value="<%= m.no_hp %>"></div>
+  <% if (lengkap) { %>
+  <div class="col-md-4"><label class="form-label">Status akademik</label><select name="status_akademik" class="form-select"><% Object.entries(h.LABEL.statusAkademik).forEach(function([k,v]){ %><option value="<%= k %>" <%= m.status_akademik===k?'selected':'' %>><%= v %></option><% }) %></select></div>
+  <% } %>
+</div></div>
+<div class="card mb-3"><div class="card-header">Alamat & kondisi keluarga</div><div class="card-body row g-3">
+  <div class="col-12"><label class="form-label">Alamat</label><input name="alamat" class="form-control" value="<%= m.alamat %>"></div>
+  <div class="col-md-3"><label class="form-label">Kelurahan/desa</label><input name="kelurahan" class="form-control" value="<%= m.kelurahan %>"></div>
+  <div class="col-md-3"><label class="form-label">Kecamatan</label><input name="kecamatan" class="form-control" value="<%= m.kecamatan %>"></div>
+  <div class="col-md-3"><label class="form-label">Kabupaten/kota</label><input name="kabupaten_kota" class="form-control" value="<%= m.kabupaten_kota %>"></div>
+  <div class="col-md-3"><label class="form-label">Provinsi</label><input name="provinsi" class="form-control" value="<%= m.provinsi %>"></div>
+  <div class="col-md-4"><label class="form-label">Pekerjaan orang tua</label><input name="pekerjaan_ortu" class="form-control" value="<%= m.pekerjaan_ortu %>"></div>
+  <div class="col-md-3"><label class="form-label">Penghasilan ortu / bulan</label><input name="penghasilan_ortu" type="number" min="0" class="form-control" value="<%= m.penghasilan_ortu %>"></div>
+  <div class="col-md-2"><label class="form-label">Tanggungan</label><input name="jumlah_tanggungan" type="number" min="0" class="form-control" value="<%= m.jumlah_tanggungan %>"></div>
+  <div class="col-md-3"><label class="form-label">Rata-rata rapor (PMB)</label><input name="nilai_rata_rapor" type="number" step="0.01" min="0" max="100" class="form-control" value="<%= m.nilai_rata_rapor %>"></div>
+</div></div>
+<% if (lengkap) { %>
+<div class="card mb-3"><div class="card-header">Rekening penerimaan dana</div><div class="card-body row g-3">
+  <div class="col-md-3"><label class="form-label">Bank</label><input name="bank_nama" class="form-control" value="<%= m.bank_nama %>"></div>
+  <div class="col-md-4"><label class="form-label">No. rekening</label><input name="bank_no_rekening" class="form-control" value="<%= m.bank_no_rekening %>"></div>
+  <div class="col-md-5"><label class="form-label">Atas nama</label><input name="bank_atas_nama" class="form-control" value="<%= m.bank_atas_nama %>"></div>
+</div></div>
+<% } %>

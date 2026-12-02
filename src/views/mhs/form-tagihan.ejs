@@ -1,0 +1,66 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Laporan tagihan perkuliahan — ' + per.nama, subtitle: h.escapeHtml(pb.jenis) + (lt.status ? ' · ' + h.badge(lt.status) : '') }) %>
+<% if (lt.status === 'revisi') { %><div class="alert alert-warning"><b>Perlu revisi:</b> <%= lt.catatan_verifikator %></div><% } %>
+<div class="alert alert-light border small">
+  <b>Komponen yang ditanggung beasiswa Anda:</b> <%= pb.komponen_ditanggung || '-' %>
+  <% if (pb.nominal_sponsor) { %> · <b>UKT dari sponsor:</b> <%= h.rp(pb.nominal_sponsor) %> per semester<% } %>
+  <div class="text-muted">Salin rincian tagihan dari SIAKAD / bagian keuangan, isi bagian yang ditanggung beasiswa, lalu unggah bukti tagihan.</div>
+</div>
+<% const opsi = Object.entries(h.LABEL.komponenTagihan); %>
+<form method="post" enctype="multipart/form-data" action="/mhs/laporan/<%= pb.id %>/<%= per.id %>/tagihan">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <fieldset <%= editable ? '' : 'disabled' %>>
+  <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center">Rincian tagihan
+    <% if (editable) { %><button type="button" class="btn btn-sm btn-outline-primary" data-add-row="#tg"><i class="bi bi-plus"></i> Baris</button><% } %></div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+      <thead><tr><th style="width:22%">Komponen</th><th>Uraian</th><th style="width:18%">Tagihan (Rp)</th><th style="width:18%">Ditanggung beasiswa (Rp)</th><th></th></tr></thead>
+      <tbody id="tg">
+      <% items.forEach(function(it){ %>
+        <tr><td><select name="komponen[]" class="form-select form-select-sm komp"><% opsi.forEach(function([k,v]){ %><option value="<%= k %>" <%= it.komponen===k?'selected':'' %>><%= v %></option><% }) %></select></td>
+          <td><input name="uraian[]" class="form-control form-control-sm" value="<%= it.uraian %>"></td>
+          <td><input name="tagihan[]" type="number" min="0" class="form-control form-control-sm tagihan" value="<%= it.jumlah_tagihan %>"></td>
+          <td><input name="ditanggung[]" type="number" min="0" class="form-control form-control-sm ditanggung" value="<%= it.jumlah_ditanggung %>"></td>
+          <td><button type="button" class="btn btn-sm btn-link text-danger" data-del-row><i class="bi bi-x-lg"></i></button></td></tr>
+      <% }) %>
+      </tbody>
+      <tfoot><tr class="fw-semibold"><td colspan="2" class="text-end">Total</td><td id="tot-tagihan">-</td><td id="tot-ditanggung">-</td><td></td></tr></tfoot>
+    </table></div>
+    <template data-row-for="#tg"><tr><td><select name="komponen[]" class="form-select form-select-sm komp"><% opsi.forEach(function([k,v]){ %><option value="<%= k %>"><%= v %></option><% }) %></select></td><td><input name="uraian[]" class="form-control form-control-sm"></td><td><input name="tagihan[]" type="number" min="0" class="form-control form-control-sm tagihan"></td><td><input name="ditanggung[]" type="number" min="0" class="form-control form-control-sm ditanggung"></td><td><button type="button" class="btn btn-sm btn-link text-danger" data-del-row><i class="bi bi-x-lg"></i></button></td></tr></template>
+  </div>
+  <div class="card mb-3"><div class="card-body row g-3">
+    <div class="col-md-3"><label class="form-label">Status pembayaran porsi mahasiswa</label><select name="status_bayar" class="form-select"><% [['belum_lunas','Belum lunas'],['dicicil','Dicicil'],['lunas','Lunas / tidak ada sisa']].forEach(function(s){ %><option value="<%= s[0] %>" <%= lt.status_bayar===s[0]?'selected':'' %>><%= s[1] %></option><% }) %></select></div>
+    <div class="col-md-3"><label class="form-label">Sudah dibayar sendiri (Rp)</label><input name="dibayar_mahasiswa" type="number" min="0" class="form-control" value="<%= lt.dibayar_mahasiswa || 0 %>"></div>
+    <div class="col-md-3"><label class="form-label">Bukti tagihan (wajib) <% if (lt.file_tagihan) { %><a class="small" href="/berkas/<%= lt.file_tagihan %>" target="_blank">(tersimpan)</a><% } %></label><input type="file" name="file_tagihan" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+    <div class="col-md-3"><label class="form-label">Bukti bayar (opsional) <% if (lt.file_bukti_bayar) { %><a class="small" href="/berkas/<%= lt.file_bukti_bayar %>" target="_blank">(tersimpan)</a><% } %></label><input type="file" name="file_bukti_bayar" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+    <div class="col-12"><label class="form-label">Catatan</label><input name="catatan" class="form-control" value="<%= lt.catatan %>"></div>
+  </div></div>
+  </fieldset>
+  <a href="/mhs/laporan" class="btn btn-outline-secondary">Kembali</a>
+  <% if (editable) { %>
+    <button name="aksi" value="draft" class="btn btn-outline-primary"><i class="bi bi-save me-1"></i>Simpan draf</button>
+    <button name="aksi" value="ajukan" class="btn btn-primary" data-confirm="Ajukan laporan tagihan?"><i class="bi bi-send me-1"></i>Ajukan</button>
+  <% } %>
+</form>
+<script>
+(function(){
+  const cover = <%- h.json(cover) %>;
+  function covered(k) { return cover.semua || cover.set.includes(k); }
+  function total() {
+    let t = 0, d = 0;
+    document.querySelectorAll('#tg tr').forEach(tr => { t += Number(tr.querySelector('.tagihan').value) || 0; d += Number(tr.querySelector('.ditanggung').value) || 0; });
+    document.getElementById('tot-tagihan').textContent = rupiah(t);
+    document.getElementById('tot-ditanggung').textContent = rupiah(d) + ' · sisa ' + rupiah(t - d);
+  }
+  document.addEventListener('input', e => {
+    if (e.target.classList.contains('tagihan')) {
+      const tr = e.target.closest('tr'); const dt = tr.querySelector('.ditanggung');
+      if (covered(tr.querySelector('.komp').value) && (!dt.dataset.manual)) dt.value = e.target.value;
+    }
+    if (e.target.classList.contains('ditanggung')) e.target.dataset.manual = '1';
+    total();
+  });
+  document.addEventListener('click', () => setTimeout(total, 0));
+  total();
+})();
+</script>
+<%- include('../partials/footer') %>

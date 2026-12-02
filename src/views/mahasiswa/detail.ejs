@@ -1,0 +1,59 @@
+<%- include('../partials/header') %>
+<%
+  let aksi = '<button onclick="window.print()" class="btn btn-outline-secondary"><i class="bi bi-printer"></i></button>';
+  if (isOps) aksi += ' <a href="/mahasiswa/' + m.id + '/ubah" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Ubah</a>';
+%>
+<%- include('../partials/page-title', { title: m.nama, subtitle: m.nim + ' · ' + h.escapeHtml(m.prodi) + ' · Angkatan ' + m.angkatan, actions: aksi }) %>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="card h-100"><div class="card-header">Profil</div><div class="card-body small">
+      <dl class="row mb-0">
+        <dt class="col-5">Status akademik</dt><dd class="col-7"><%= h.LABEL.statusAkademik[m.status_akademik] %></dd>
+        <dt class="col-5">NIK</dt><dd class="col-7"><%= m.nik || '-' %></dd>
+        <dt class="col-5">Desil DTSEN</dt><dd class="col-7"><%- h.desilBadge(m.desil) %> <% if (m.desil) { %><span class="text-muted">(<%= m.sumber_desil %>)</span><% } %>
+          <% if (m.program_bansos && m.program_bansos.length) { %><div><%= m.program_bansos.join(', ') %></div><% } %></dd>
+        <dt class="col-5">Alamat</dt><dd class="col-7"><%= m.alamat %>, <%= m.kecamatan %>, <%= m.kabupaten_kota %></dd>
+        <dt class="col-5">Orang tua</dt><dd class="col-7"><%= m.pekerjaan_ortu || '-' %> · <%= h.rp(m.penghasilan_ortu) %>/bln · <%= m.jumlah_tanggungan || 0 %> tanggungan</dd>
+        <dt class="col-5">Email login</dt><dd class="col-7"><%= m.email || '-' %></dd>
+        <dt class="col-5">No. pendaftaran</dt><dd class="col-7"><%= m.no_pendaftaran || '-' %> <%= m.kelas ? '· ' + m.kelas : '' %></dd>
+        <dt class="col-5">Kontak</dt><dd class="col-7"><%= m.no_hp %><br><%= m.email %></dd>
+        <dt class="col-5">Rekening</dt><dd class="col-7"><%= m.bank_nama %> <%= m.bank_no_rekening %><br><%= m.bank_atas_nama %></dd>
+        <dt class="col-5">Total dana diterima</dt><dd class="col-7 fw-semibold"><%= h.rp(totalDiterima) %></dd>
+      </dl>
+      <% if (isOps) { %>
+        <form method="post" action="/mahasiswa/<%= m.id %>/reset-password" data-confirm="Reset password ke password awal?" class="mt-2"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-key"></i> Reset password</button></form>
+      <% } %>
+    </div></div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">Beasiswa</div>
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Beasiswa</th><th>Jalur</th><th>SK</th><th>Mulai</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        <% if (!penerima.length) { %><tr><td colspan="6" class="text-muted">Belum pernah menerima beasiswa.</td></tr><% } %>
+        <% penerima.forEach(function(p){ %>
+          <tr><td><%= p.jenis %></td><td><%= h.LABEL.jalurPendek[p.jalur] %></td><td class="small"><%= p.nomor_sk %></td><td><%= h.tgl(p.tanggal_mulai) %></td>
+            <td><%- h.badge(p.status) %><% if (p.tanggal_berhenti) { %><div class="small text-muted"><%= h.tgl(p.tanggal_berhenti) %>: <%= p.alasan_berhenti %></div><% } %></td>
+            <td class="text-end"><% if ((isOps || user.role === 'wadek3') && ['aktif','peringatan'].includes(p.status)) { %><a class="btn btn-sm btn-outline-danger" href="/pemberhentian/baru?penerima=<%= p.id %>">Usulkan berhenti</a><% } %></td></tr>
+        <% }) %>
+        </tbody></table></div></div>
+    <% if (peringatan.length) { %>
+    <div class="card"><div class="card-header text-warning-emphasis">Riwayat surat peringatan</div><ul class="list-group list-group-flush">
+      <% peringatan.forEach(function(s){ %><li class="list-group-item small"><b>SP<%= s.tingkat %></b> · <%= s.jenis %> · <%= s.periode %> · <%= s.alasan %> <span class="text-muted">(<%= h.tgl(s.created_at) %>)</span></li><% }) %>
+    </ul></div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/kemajuan') %>
+
+<div class="card mt-3"><div class="card-header">Riwayat pencairan</div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Periode</th><th>Beasiswa</th><th>Tahap</th><th class="text-end">Nominal</th><th>Status</th><th>Tgl cair</th><th>Referensi</th></tr></thead>
+    <tbody>
+    <% pencairan.forEach(function(p){ %>
+      <tr><td><%= p.periode %></td><td><%= p.jenis %></td><td><%= p.bulan ? h.namaBulan(p.bulan.slice(0,7)) : 'Tahap ' + p.tahap %></td><td class="text-end"><%= h.rp(p.nominal_total) %></td><td><%- h.badge(p.status) %></td><td><%= h.tgl(p.tanggal_cair) %></td><td class="small"><%= p.nomor_referensi %></td></tr>
+    <% }) %>
+    </tbody></table></div></div>
+<%- include('../partials/footer') %>

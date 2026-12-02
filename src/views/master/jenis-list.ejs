@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Jenis beasiswa', subtitle: 'Atur jenis beasiswa, kuota, syarat, dan komponen dana',
+  actions: '<a href="/master/jenis/baru" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Tambah jenis</a>' }) %>
+<div class="card">
+  <div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Kode</th><th>Nama</th><th>Sumber dana</th><th>Skema</th><th class="text-end">Nominal</th><th class="text-end">Kuota</th><th>Syarat</th><th>Jalur</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <% rows.forEach(function(j){ %>
+      <tr class="<%= j.aktif ? '' : 'text-muted' %>">
+        <td><code><%= j.kode %></code></td>
+        <td class="fw-semibold"><%= j.nama %><div class="small text-muted fw-normal"><%= j.grup ? j.grup + ' · ' : '' %><%= j.penyelenggara %><%= j.kategori === 'afirmasi' ? ' · afirmasi' : '' %></div></td>
+        <td><%= h.LABEL.sumberDana[j.sumber_dana] %></td>
+        <td><%= h.LABEL.skema[j.skema_pencairan] %></td>
+        <td class="text-end"><%= h.rp(j.nominal) %></td>
+        <td class="text-end"><%= j.terisi %>/<%= j.kuota %></td>
+        <td class="small">IPK ≥ <%= Number(j.min_ipk).toFixed(2) %><br>Desil ≤ <%= j.max_desil || 'bebas' %><br>Hadir ≥ <%= Number(j.min_kehadiran_pembinaan) %>%</td>
+        <td class="small"><%= j.terima_jalur_pmb ? 'PMB' : '' %><%= j.terima_jalur_pmb && j.terima_jalur_rekomendasi ? ', ' : '' %><%= j.terima_jalur_rekomendasi ? 'Rekomendasi WD III' : '' %></td>
+        <td><%- j.aktif ? h.badge('aktif') : h.badge('selesai','nonaktif') %></td>
+        <td><a href="/master/jenis/<%= j.id %>" class="btn btn-sm btn-outline-primary">Ubah</a></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../partials/footer') %>

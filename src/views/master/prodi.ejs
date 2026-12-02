@@ -1,0 +1,23 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Fakultas & program studi' }) %>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Fakultas</th><th>Kode</th><th>Program studi</th><th>Jenjang</th></tr></thead>
+    <tbody><% prodi.forEach(function(p){ %><tr><td><%= p.fakultas %></td><td><code><%= p.kode %></code></td><td><%= p.nama %></td><td><%= p.jenjang %></td></tr><% }) %></tbody>
+  </table></div></div></div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header">Tambah fakultas</div><div class="card-body">
+      <form method="post" action="/master/fakultas"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="mb-2"><input name="kode" class="form-control" placeholder="Kode (mis. FKIP)" required></div>
+        <div class="mb-2"><input name="nama" class="form-control" placeholder="Nama fakultas" required></div>
+        <button class="btn btn-primary btn-sm">Tambah</button></form></div></div>
+    <div class="card"><div class="card-header">Tambah program studi</div><div class="card-body">
+      <form method="post" action="/master/prodi"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="mb-2"><select name="fakultas_id" class="form-select" required><% fakultas.forEach(function(f){ %><option value="<%= f.id %>"><%= f.nama %></option><% }) %></select></div>
+        <div class="mb-2"><input name="kode" class="form-control" placeholder="Kode prodi" required></div>
+        <div class="mb-2"><input name="nama" class="form-control" placeholder="Nama prodi" required></div>
+        <div class="mb-2"><select name="jenjang" class="form-select"><option>D3</option><option selected>S1</option><option>S2</option><option>S3</option></select></div>
+        <button class="btn btn-primary btn-sm">Tambah</button></form></div></div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

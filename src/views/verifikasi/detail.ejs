@@ -1,0 +1,68 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Laporan ' + jenis + ' — ' + l.nama, subtitle: l.nim + ' · ' + h.escapeHtml(l.prodi) + ' · ' + h.escapeHtml(l.jenis) + ' · ' + h.escapeHtml(l.periode) + ' · ' + h.badge(l.status) }) %>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <% if (jenis === 'akademik') { %>
+      <div class="card mb-3"><div class="card-header">Capaian akademik</div><div class="card-body">
+        <div class="row text-center mb-3">
+          <div class="col"><div class="small text-muted">Semester</div><div class="fs-4 fw-bold"><%= l.semester_ke %></div></div>
+          <div class="col"><div class="small text-muted">IPS</div><div class="fs-4 fw-bold"><%= Number(l.ips).toFixed(2) %></div></div>
+          <div class="col"><div class="small text-muted">IPK</div><div class="fs-4 fw-bold <%= l.ipk < l.min_ipk ? 'text-danger' : 'text-success' %>"><%= Number(l.ipk).toFixed(2) %></div><div class="small text-muted">syarat ≥ <%= Number(l.min_ipk).toFixed(2) %></div></div>
+          <div class="col"><div class="small text-muted">SKS smt / kumulatif</div><div class="fs-4 fw-bold"><%= l.sks_semester %> / <%= l.sks_kumulatif %></div></div>
+        </div>
+        <% if (l.ipk_siakad !== null && l.ipk_siakad !== undefined) { %>
+          <div class="alert <%= Math.abs(l.ipk_siakad - l.ipk) > 0.01 ? 'alert-warning' : 'alert-success' %> small py-2">Data SIAKAD periode ini: IPS <%= l.ips_siakad %>, IPK <%= l.ipk_siakad %> <%= Math.abs(l.ipk_siakad - l.ipk) > 0.01 ? '— berbeda dengan laporan, periksa KHS.' : '— sesuai.' %></div>
+        <% } %>
+        <dl class="row small mb-0">
+          <dt class="col-3">Prestasi</dt><dd class="col-9"><%= l.prestasi || '-' %></dd>
+          <dt class="col-3">Organisasi</dt><dd class="col-9"><%= l.organisasi || '-' %></dd>
+          <dt class="col-3">Kendala</dt><dd class="col-9"><%= l.kendala || '-' %></dd>
+          <dt class="col-3">Rencana studi</dt><dd class="col-9"><%= l.rencana_studi || '-' %></dd>
+          <dt class="col-3">KHS</dt><dd class="col-9"><% if (l.file_khs) { %><a href="/berkas/<%= l.file_khs %>" target="_blank"><i class="bi bi-paperclip"></i> Lihat KHS</a><% } else { %>-<% } %></dd>
+        </dl>
+      </div></div>
+      <% if (riwayat.length) { %><div class="card mb-3"><div class="card-header">Riwayat</div><table class="table table-sm mb-0"><% riwayat.forEach(function(r){ %><tr><td><%= r.periode %></td><td>smt <%= r.semester_ke %></td><td>IPS <%= Number(r.ips).toFixed(2) %></td><td>IPK <%= Number(r.ipk).toFixed(2) %></td><td><%= r.sks_kumulatif %> SKS</td></tr><% }) %></table></div><% } %>
+    <% } else if (jenis === 'keuangan') { const tot = items.reduce((s, i) => s + Number(i.jumlah), 0); %>
+      <div class="card mb-3"><div class="card-header">Penggunaan dana</div><div class="card-body">
+        <div class="row text-center mb-3">
+          <div class="col"><div class="small text-muted">Diterima</div><div class="fs-5 fw-bold"><%= h.rp(l.total_diterima) %></div></div>
+          <div class="col"><div class="small text-muted">Dana lain</div><div class="fs-5 fw-bold"><%= h.rp(l.sumber_dana_lain) %></div></div>
+          <div class="col"><div class="small text-muted">Dilaporkan</div><div class="fs-5 fw-bold"><%= h.rp(tot) %></div></div>
+        </div>
+        <table class="table table-sm small"><thead><tr><th>Kategori</th><th>Uraian</th><th>Tanggal</th><th class="text-end">Jumlah</th></tr></thead>
+          <tbody><% items.forEach(function(i){ %><tr><td><%= h.LABEL.kategoriBelanja[i.kategori] %></td><td><%= i.uraian %></td><td><%= h.tgl(i.tanggal) %></td><td class="text-end"><%= h.rp(i.jumlah) %></td></tr><% }) %></tbody></table>
+        <div class="small"><b>Ringkasan per kategori:</b> <% perKategori.forEach(function(k){ %><span class="badge text-bg-light border me-1"><%= h.LABEL.kategoriBelanja[k.kategori] %>: <%= h.rp(k.total) %></span><% }) %></div>
+        <div class="small mt-2">Bukti: <% if (l.file_bukti) { %><a href="/berkas/<%= l.file_bukti %>" target="_blank">lihat</a><% } else { %>-<% } %> · Pernyataan kebenaran: <%= l.pernyataan ? 'ya' : 'tidak' %> · Catatan: <%= l.catatan || '-' %></div>
+      </div></div>
+    <% } else { const tt = items.reduce((s, i) => s + Number(i.jumlah_tagihan), 0), td = items.reduce((s, i) => s + Number(i.jumlah_ditanggung), 0); %>
+      <div class="card mb-3"><div class="card-header">Tagihan perkuliahan</div><div class="card-body">
+        <p class="small mb-2"><b>Ditanggung beasiswa:</b> <%= l.komponen_ditanggung || '-' %> · <b>UKT dari sponsor:</b> <%= h.rp(l.nominal_sponsor) %> · <b>KRS:</b> <%= h.LABEL.krs[l.status_krs] || '-' %></p>
+        <table class="table table-sm small"><thead><tr><th>Komponen</th><th>Uraian</th><th class="text-end">Tagihan</th><th class="text-end">Ditanggung</th><th class="text-end">Sisa</th></tr></thead>
+          <tbody><% items.forEach(function(i){ %><tr><td><%= h.LABEL.komponenTagihan[i.komponen] %></td><td><%= i.uraian %></td><td class="text-end"><%= h.rp(i.jumlah_tagihan) %></td><td class="text-end"><%= h.rp(i.jumlah_ditanggung) %></td><td class="text-end"><%= h.rp(i.jumlah_tagihan - i.jumlah_ditanggung) %></td></tr><% }) %>
+            <tr class="fw-semibold"><td colspan="2">Total</td><td class="text-end"><%= h.rp(tt) %></td><td class="text-end"><%= h.rp(td) %></td><td class="text-end"><%= h.rp(tt - td) %></td></tr></tbody></table>
+        <% if (l.nominal_sponsor && td > Number(l.nominal_sponsor)) { %><div class="alert alert-warning small py-2">Jumlah ditanggung (<%= h.rp(td) %>) melebihi nominal UKT dari sponsor (<%= h.rp(l.nominal_sponsor) %>).</div><% } %>
+        <div class="small">Status bayar mahasiswa: <b><%= String(l.status_bayar).replace('_',' ') %></b> · dibayar sendiri <%= h.rp(l.dibayar_mahasiswa) %>
+          · Bukti tagihan: <% if (l.file_tagihan) { %><a href="/berkas/<%= l.file_tagihan %>" target="_blank">lihat</a><% } else { %>-<% } %>
+          · Bukti bayar: <% if (l.file_bukti_bayar) { %><a href="/berkas/<%= l.file_bukti_bayar %>" target="_blank">lihat</a><% } else { %>-<% } %></div>
+        <% if (l.catatan) { %><div class="small mt-1">Catatan: <%= l.catatan %></div><% } %>
+      </div></div>
+    <% } %>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-body small">
+      <div>Diajukan: <%= h.tglJam(l.submitted_at) %></div>
+      <% if (l.verifikator) { %><div>Diverifikasi: <%= l.verifikator %> · <%= h.tglJam(l.diverifikasi_at) %></div><% } %>
+      <% if (l.catatan_verifikator) { %><div>Catatan: <%= l.catatan_verifikator %></div><% } %>
+      <a href="/mahasiswa/<%= l.mahasiswa_id %>">Profil & grafik kemajuan mahasiswa</a>
+    </div></div>
+    <% if (l.status === 'diajukan') { %>
+    <div class="card border-primary"><div class="card-header">Verifikasi</div><div class="card-body">
+      <form method="post" action="/verifikasi/<%= jenis %>/<%= l.id %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <textarea name="catatan" class="form-control mb-2" rows="3" placeholder="Catatan untuk mahasiswa (wajib bila revisi)"></textarea>
+        <button name="aksi" value="setujui" class="btn btn-success">Setujui</button>
+        <button name="aksi" value="revisi" class="btn btn-outline-warning">Minta revisi</button>
+      </form></div></div>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

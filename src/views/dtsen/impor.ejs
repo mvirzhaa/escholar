@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Data by-name-by-address DTSEN hasil kerja sama dengan Dinas Sosial (SIKS-NG)' }) %>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <form method="post" action="/dtsen/impor" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="mb-3"><label class="form-label">File CSV</label><input type="file" name="file" accept=".csv,.txt" class="form-control" required></div>
+      <button class="btn btn-primary"><i class="bi bi-upload me-1"></i>Impor</button> <a href="/dtsen/template.csv" class="btn btn-outline-secondary">Template</a></form>
+    <hr><p class="small mb-1">Kolom: <% kolom.forEach(function(k){ %><code><%= k %></code> <% }) %></p>
+    <p class="small text-muted mb-0">Program bansos dipisah <code>|</code>. Data dengan NIK yang sama diperbarui. NIK otomatis dicocokkan dengan data mahasiswa.</p>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">Riwayat impor</div><table class="table table-sm mb-0"><% log.forEach(function(l){ %><tr><td class="small"><%= h.tglJam(l.created_at) %></td><td class="small"><%= l.nama_file %></td><td><%= l.berhasil %> ok / <%= l.gagal %> gagal</td></tr><% }) %></table></div></div>
+</div>
+<%- include('../partials/footer') %>

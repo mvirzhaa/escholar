@@ -1,0 +1,9 @@
+<%- include('partials/header') %>
+<%- include('partials/page-title', { title: title }) %>
+<div class="card"><ul class="list-group list-group-flush">
+  <% if (!rows.length) { %><li class="list-group-item text-muted">Tidak ada notifikasi.</li><% } %>
+  <% rows.forEach(function(n){ %><li class="list-group-item <%= n.dibaca ? '' : 'bg-light' %>">
+    <div class="d-flex justify-content-between"><b><%= n.judul %></b><small class="text-muted"><%= h.tglJam(n.created_at) %></small></div>
+    <div class="small"><%= n.pesan %></div><% if (n.link) { %><a class="small" href="<%= n.link %>">Buka</a><% } %></li><% }) %>
+</ul></div>
+<%- include('partials/footer') %>

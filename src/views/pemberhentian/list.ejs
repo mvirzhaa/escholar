@@ -1,0 +1,17 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title }) %>
+<form class="card card-body filter-bar mb-3 d-flex flex-row gap-2">
+  <select name="status" class="form-select" style="max-width:200px" onchange="this.form.submit()"><option value="">Semua status</option><% ['diusulkan','disetujui','ditolak'].forEach(function(s){ %><option <%= query.status===s?'selected':'' %>><%= s %></option><% }) %></select>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Tanggal</th><th>Penerima</th><th>Beasiswa</th><th>Alasan</th><th>Pengusul</th><th>Status</th><th>Pengganti</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="7" class="text-muted">Belum ada data.</td></tr><% } %>
+  <% rows.forEach(function(r){ %>
+    <tr><td class="small"><%= h.tgl(r.diusulkan_at) %></td><td><a href="/pemberhentian/<%= r.id %>"><%= r.nama %></a><div class="small text-muted"><%= r.nim %> · <%= r.fakultas %></div></td>
+      <td class="small"><%= r.jenis %></td><td class="small"><%= h.LABEL.alasanBerhenti[r.alasan_kategori] %></td><td class="small"><%= r.pengusul %></td>
+      <td><%- h.badge(r.status) %></td>
+      <td class="small"><%= r.nama_pengganti ? r.nim_pengganti + ' · ' + r.nama_pengganti : (r.status === 'disetujui' && r.perlu_pengganti ? 'belum ditetapkan' : '-') %></td></tr>
+  <% }) %>
+  </tbody></table></div></div>
+<%- include('../partials/footer') %>

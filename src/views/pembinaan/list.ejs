@@ -1,0 +1,21 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Periode ' + h.escapeHtml(periode.nama) + ' · peserta = penerima beasiswa aktif (jalur afirmasi tidak termasuk)',
+  actions: (isOps || user.role === 'pembina') ? '<a href="/pembinaan/baru" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Kegiatan baru</a>' : '' }) %>
+<form class="card card-body filter-bar mb-3 d-flex flex-row gap-2">
+  <select name="periode" class="form-select" style="max-width:220px" onchange="this.form.submit()"><% periodeList.forEach(function(p){ %><option value="<%= p.id %>" <%= p.id===periode.id?'selected':'' %>><%= p.nama %></option><% }) %></select>
+  <a href="/pembinaan/rekap?periode=<%= periode.id %>" class="btn btn-outline-primary"><i class="bi bi-bar-chart-steps me-1"></i>Rekap kehadiran</a>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Sasaran</th><th>Pembina</th><th>Status</th><th class="text-end">Hadir / peserta</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="6" class="text-muted">Belum ada kegiatan pada periode ini.</td></tr><% } %>
+  <% rows.forEach(function(k){ const pct = k.peserta ? Math.round(100*k.hadir/k.peserta) : 0; %>
+    <tr><td><%= h.tgl(k.tanggal) %><div class="small text-muted"><%= String(k.jam_mulai).slice(0,5) %>–<%= String(k.jam_selesai).slice(0,5) %></div></td>
+      <td><a href="/pembinaan/<%= k.id %>" class="fw-semibold"><%= k.judul %></a><div class="small text-muted"><%= h.LABEL.jenisKegiatan[k.jenis] %> · <%= k.mode %> · <%= k.lokasi %><%= k.wajib ? '' : ' · tidak wajib' %></div></td>
+      <td class="small"><%= k.sasaran === 'semua' ? 'Semua penerima' : k.sasaran_jenis %></td>
+      <td class="small"><%= k.pembina %></td>
+      <td><%- h.badge(k.status) %> <% if (k.presensi_dibuka) { %><span class="badge text-bg-success">presensi dibuka</span><% } %></td>
+      <td class="text-end"><%= k.hadir %> / <%= k.peserta %><div class="progress" style="height:4px"><div class="progress-bar" style="width:<%= pct %>%"></div></div></td></tr>
+  <% }) %>
+  </tbody></table></div></div>
+<%- include('../partials/footer') %>

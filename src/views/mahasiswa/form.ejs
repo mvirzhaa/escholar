@@ -1,0 +1,9 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title }) %>
+<form method="post" action="<%= m.id ? '/mahasiswa/' + m.id + '/ubah' : '/mahasiswa/baru' %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <%- include('_fields', { m: m, prodi: prodi, lengkap: true }) %>
+  <a href="<%= m.id ? '/mahasiswa/' + m.id : '/mahasiswa' %>" class="btn btn-outline-secondary">Batal</a>
+  <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Simpan</button>
+</form>
+<%- include('../partials/footer') %>

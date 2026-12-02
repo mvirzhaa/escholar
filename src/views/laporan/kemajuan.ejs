@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: 'IPS/IPK per semester dari laporan akademik (disetujui) & data SIAKAD' }) %>
+<form class="card card-body filter-bar mb-3 d-flex flex-row flex-wrap gap-2">
+  <select name="jenis" class="form-select" style="max-width:260px"><option value="">Semua beasiswa</option><% jenisList.forEach(function(j){ %><option value="<%= j.id %>" <%= query.jenis==j.id?'selected':'' %>><%= j.nama %></option><% }) %></select>
+  <% if (user.role !== 'wadek3') { %><select name="fakultas" class="form-select" style="max-width:140px"><option value="">Semua fakultas</option><% fakultasList.forEach(function(f){ %><option value="<%= f.id %>" <%= query.fakultas==f.id?'selected':'' %>><%= f.kode %></option><% }) %></select><% } %>
+  <select name="urut" class="form-select" style="max-width:220px"><option value="">Urut NPM</option><option value="turun" <%= query.urut==='turun'?'selected':'' %>>IPK paling menurun dulu</option></select>
+  <button class="btn btn-outline-primary">Tampilkan</button>
+</form>
+<div class="card mb-3"><div class="card-header">Rata-rata IPK per semester</div><div class="card-body">
+  <% if (!tren.length) { %><p class="text-muted mb-0">Belum ada data IPK. Data terisi dari laporan akademik mahasiswa dan impor SIAKAD.</p><% } else { %><div class="chart-box"><canvas id="ch"></canvas></div><% } %>
+</div></div>
+<div class="card"><div class="card-header">Per mahasiswa (<%= mhs.length %>) — klik untuk grafik individual</div><div class="table-responsive" style="max-height:600px"><table class="table table-sm table-hover mb-0">
+  <thead class="sticky-top bg-white"><tr><th>NPM</th><th>Nama</th><th>Fak</th><th>Beasiswa</th><th>Riwayat IPK</th><th class="text-end">IPK terakhir</th><th class="text-end">Δ</th></tr></thead>
+  <tbody><% mhs.forEach(function(m){ %><tr><td><a href="/mahasiswa/<%= m.id %>"><%= m.nim %></a></td><td><%= m.nama %></td><td class="small"><%= m.fakultas %></td><td class="small"><%= m.jenis %></td>
+    <td class="small text-muted"><%= m.seri.map(s => s.ipk !== null ? Number(s.ipk).toFixed(2) : '-').join(' → ') %></td>
+    <td class="text-end fw-semibold <%= m.terakhir !== null && m.terakhir < m.min_ipk ? 'text-danger' : '' %>"><%= m.terakhir !== null ? m.terakhir.toFixed(2) : '-' %></td>
+    <td class="text-end <%= m.delta < 0 ? 'text-danger' : 'text-success' %>"><%= m.delta !== null ? (m.delta >= 0 ? '▲' : '▼') + Math.abs(m.delta).toFixed(2) : '' %></td></tr><% }) %></tbody></table></div></div>
+<script>
+(function(){
+  const t = <%- h.json(tren) %>; if (!t.length) return;
+  const per = [...new Set(t.map(x => x.periode))], jenis = [...new Set(t.map(x => x.jenis))];
+  new Chart(document.getElementById('ch'), { type: 'line', data: { labels: per, datasets: jenis.map((j, i) => ({ label: j, borderColor: PALET[i % 10], backgroundColor: PALET[i % 10], tension: .3,
+    data: per.map(p => { const r = t.find(x => x.periode === p && x.jenis === j); return r ? Number(r.ipk) : null; }) })) },
+    options: { maintainAspectRatio: false, spanGaps: true, scales: { y: { min: 2, max: 4 } } } });
+})();
+</script>
+<%- include('../partials/footer') %>

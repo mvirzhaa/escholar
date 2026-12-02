@@ -1,0 +1,64 @@
+<%- include('../partials/header') %>
+<% const qs = new URLSearchParams(Object.assign({}, query, { format: 'csv' })).toString(); %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Periode ' + h.escapeHtml(periode.nama) + ' · syarat dicek otomatis saat generate',
+  actions: '<a href="?' + qs + '" class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i>Ekspor</a>' }) %>
+
+<div class="row g-3 mb-3">
+  <% ['diajukan','ditunda','disetujui','dicairkan','ditolak'].forEach(function(s){ const r = ringkas.find(x => x.status === s) || { n: 0, total: 0 }; %>
+    <div class="col"><a class="text-decoration-none text-reset" href="?periode=<%= periode.id %>&jenis=<%= query.jenis || '' %>&status=<%= s %>">
+      <div class="card stat <%= s==='dicairkan'?'ok':(s==='ditunda'||s==='ditolak'?'warn':'') %>"><div class="card-body py-2"><div class="lbl"><%= s %></div><div class="val fs-5"><%= r.n %></div><div class="small text-muted"><%= h.rp(r.total) %></div></div></div></a></div>
+  <% }) %>
+</div>
+
+<% if (isOps) { %>
+<div class="card mb-3"><div class="card-header">Generate pencairan</div><div class="card-body">
+  <form method="post" action="/pencairan/generate" class="row g-2 align-items-end">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="col-md-3"><label class="form-label small">Periode</label><select name="periode_id" class="form-select"><% periodeList.forEach(function(p){ %><option value="<%= p.id %>" <%= p.id===periode.id?'selected':'' %>><%= p.nama %></option><% }) %></select></div>
+    <div class="col-md-4"><label class="form-label small">Jenis beasiswa</label><select name="jenis_beasiswa_id" class="form-select" required>
+      <% jenisList.forEach(function(j){ %><option value="<%= j.id %>" <%= query.jenis==j.id?'selected':'' %>><%= j.nama %> (<%= j.aktif %> aktif<%= j.skema_pencairan==='bulanan' ? ', bulanan' : '' %>)</option><% }) %></select></div>
+    <div class="col-md-2"><label class="form-label small">Bulan (skema bulanan)</label><input type="month" name="bulan" class="form-control"></div>
+    <div class="col-md-3"><button class="btn btn-primary w-100" data-confirm="Buat pencairan untuk penerima aktif yang belum memiliki pencairan tahap ini?"><i class="bi bi-lightning-charge me-1"></i>Generate & cek syarat</button></div>
+  </form>
+  <div class="form-text">Penerima yang memenuhi semua syarat → <b>diajukan</b>; yang belum → <b>ditunda</b> (lihat detail untuk syarat yang kurang). Nominal memakai “Jumlah UKT dari sponsor” per penerima bila ada.</div>
+</div></div>
+<% } %>
+
+<form class="card card-body filter-bar mb-3 d-flex flex-row flex-wrap gap-2">
+  <select name="periode" class="form-select" style="max-width:190px"><% periodeList.forEach(function(p){ %><option value="<%= p.id %>" <%= p.id===periode.id?'selected':'' %>><%= p.nama %></option><% }) %></select>
+  <select name="jenis" class="form-select" style="max-width:240px"><option value="">Semua beasiswa</option><% jenisList.forEach(function(j){ %><option value="<%= j.id %>" <%= query.jenis==j.id?'selected':'' %>><%= j.nama %></option><% }) %></select>
+  <select name="fakultas" class="form-select" style="max-width:130px"><option value="">Fakultas</option><% fakultasList.forEach(function(f){ %><option value="<%= f.id %>" <%= query.fakultas==f.id?'selected':'' %>><%= f.kode %></option><% }) %></select>
+  <select name="status" class="form-select" style="max-width:150px"><option value="">Semua status</option><% ['diajukan','ditunda','disetujui','dicairkan','ditolak'].forEach(function(s){ %><option <%= query.status===s?'selected':'' %>><%= s %></option><% }) %></select>
+  <input name="q" class="form-control" style="max-width:200px" placeholder="NPM / nama" value="<%= query.q %>">
+  <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i></button>
+</form>
+
+<form method="post" action="/pencairan/batch">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% if (isOps) { %>
+  <div class="card card-body mb-2 d-flex flex-row flex-wrap gap-2 align-items-center">
+    <span class="small text-muted">Aksi untuk yang dicentang:</span>
+    <input type="date" name="tanggal_cair" class="form-control form-control-sm" style="max-width:160px" value="<%= h.isoDate() %>">
+    <input name="referensi" class="form-control form-control-sm" style="max-width:200px" placeholder="No. referensi / SP2D">
+    <input name="catatan" class="form-control form-control-sm" style="max-width:240px" placeholder="Catatan (wajib utk override/tolak)">
+    <button name="aksi" value="cek_ulang" class="btn btn-sm btn-outline-secondary">Cek ulang syarat</button>
+    <button name="aksi" value="setujui" class="btn btn-sm btn-primary">Setujui</button>
+    <button name="aksi" value="cairkan" class="btn btn-sm btn-success" data-confirm="Tandai sebagai sudah dicairkan?">Tandai dicairkan</button>
+    <button name="aksi" value="tolak" class="btn btn-sm btn-outline-danger" data-confirm="Tolak pencairan terpilih?">Tolak</button>
+  </div>
+  <% } %>
+  <div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead><tr><% if (isOps) { %><th><input type="checkbox" data-check-all="ids"></th><% } %><th>NPM</th><th>Nama</th><th>Fak</th><th>Beasiswa</th><th>Tahap</th><th class="text-end">Nominal</th><th>Status</th><th>Syarat kurang</th><th>Cair</th></tr></thead>
+    <tbody>
+    <% if (!rows.length) { %><tr><td colspan="10" class="text-muted">Belum ada pencairan. Gunakan “Generate”.</td></tr><% } %>
+    <% rows.forEach(function(r){ const kurang = (r.syarat && r.syarat.items || []).filter(i => !i.ok); %>
+      <tr><% if (isOps) { %><td><input type="checkbox" name="ids" value="<%= r.id %>"></td><% } %>
+        <td><a href="/pencairan/<%= r.id %>"><%= r.nim %></a></td><td><%= r.nama %></td><td class="small"><%= r.fakultas %></td><td class="small"><%= r.jenis %></td>
+        <td class="small"><%= r.bulan ? h.namaBulan(r.bulan.slice(0,7)) : r.tahap %></td>
+        <td class="text-end"><%= h.rp(r.nominal_total) %></td><td><%- h.badge(r.status) %></td>
+        <td class="small text-danger"><%= kurang.map(i => i.label).join('; ') %></td>
+        <td class="small"><%= h.tgl(r.tanggal_cair) %></td></tr>
+    <% }) %>
+    </tbody></table></div></div>
+</form>
+<%- include('../partials/footer') %>

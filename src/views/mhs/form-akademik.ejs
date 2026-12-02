@@ -1,0 +1,28 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Laporan akademik — ' + per.nama, subtitle: h.escapeHtml(pb.jenis) + ' · IPK minimal ' + Number(pb.min_ipk).toFixed(2) + (la.status ? ' · ' + h.badge(la.status) : '') }) %>
+<% if (la.status === 'revisi') { %><div class="alert alert-warning"><b>Perlu revisi:</b> <%= la.catatan_verifikator %></div><% } %>
+<% if (sebelumnya) { %><div class="alert alert-light border small">Laporan sebelumnya (<%= sebelumnya.semester_ke %>): IPS <%= Number(sebelumnya.ips).toFixed(2) %>, IPK <%= Number(sebelumnya.ipk).toFixed(2) %>, SKS kumulatif <%= sebelumnya.sks_kumulatif %>.</div><% } %>
+<form method="post" enctype="multipart/form-data" action="/mhs/laporan/<%= pb.id %>/<%= per.id %>/akademik">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <fieldset <%= editable ? '' : 'disabled' %>>
+  <div class="card mb-3"><div class="card-header">Capaian akademik semester ini</div><div class="card-body row g-3">
+    <div class="col-6 col-md-2"><label class="form-label">Semester ke-</label><input name="semester_ke" type="number" min="1" max="14" class="form-control" value="<%= la.semester_ke %>" required></div>
+    <div class="col-6 col-md-2"><label class="form-label">IPS</label><input name="ips" type="number" step="0.01" min="0" max="4" class="form-control" value="<%= la.ips %>" required></div>
+    <div class="col-6 col-md-2"><label class="form-label">IPK</label><input name="ipk" type="number" step="0.01" min="0" max="4" class="form-control" value="<%= la.ipk %>" required></div>
+    <div class="col-6 col-md-3"><label class="form-label">SKS semester ini</label><input name="sks_semester" type="number" min="0" max="30" class="form-control" value="<%= la.sks_semester %>" required></div>
+    <div class="col-6 col-md-3"><label class="form-label">SKS kumulatif</label><input name="sks_kumulatif" type="number" min="0" max="200" class="form-control" value="<%= la.sks_kumulatif %>" required></div>
+    <div class="col-md-6"><label class="form-label">Prestasi (lomba, publikasi, sertifikasi)</label><textarea name="prestasi" class="form-control" rows="2"><%= la.prestasi %></textarea></div>
+    <div class="col-md-6"><label class="form-label">Kegiatan organisasi / kepanitiaan</label><textarea name="organisasi" class="form-control" rows="2"><%= la.organisasi %></textarea></div>
+    <div class="col-md-6"><label class="form-label">Kendala studi</label><textarea name="kendala" class="form-control" rows="2"><%= la.kendala %></textarea></div>
+    <div class="col-md-6"><label class="form-label">Rencana studi semester depan</label><textarea name="rencana_studi" class="form-control" rows="2"><%= la.rencana_studi %></textarea></div>
+    <div class="col-md-6"><label class="form-label">KHS / transkrip (PDF/JPG) <% if (la.file_khs) { %><a href="/berkas/<%= la.file_khs %>" target="_blank" class="small">(berkas tersimpan)</a><% } %></label>
+      <input type="file" name="file_khs" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+  </div></div>
+  </fieldset>
+  <a href="/mhs/laporan" class="btn btn-outline-secondary">Kembali</a>
+  <% if (editable) { %>
+    <button name="aksi" value="draft" class="btn btn-outline-primary"><i class="bi bi-save me-1"></i>Simpan draf</button>
+    <button name="aksi" value="ajukan" class="btn btn-primary" data-confirm="Ajukan laporan? Setelah diajukan, laporan tidak dapat diubah kecuali diminta revisi."><i class="bi bi-send me-1"></i>Ajukan</button>
+  <% } %>
+</form>
+<%- include('../partials/footer') %>

@@ -1,0 +1,78 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Pengajuan #' + pj.id + ' — ' + pj.nama, subtitle: h.escapeHtml(pj.jenis) + ' · ' + h.LABEL.jalur[pj.jalur] + ' · ' + h.escapeHtml(pj.periode) + ' · ' + h.badge(pj.status) }) %>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-header">Data calon penerima</div><div class="card-body small">
+      <dl class="row mb-0">
+        <dt class="col-4">NPM / Nama</dt><dd class="col-8"><a href="/mahasiswa/<%= pj.mahasiswa_id %>"><%= pj.nim %></a> · <%= pj.nama %></dd>
+        <dt class="col-4">Prodi</dt><dd class="col-8"><%= pj.prodi %> (<%= pj.fakultas %>) · angkatan <%= pj.angkatan %></dd>
+        <dt class="col-4">NIK</dt><dd class="col-8"><%= pj.nik || '-' %></dd>
+        <dt class="col-4">Domisili</dt><dd class="col-8"><%= pj.kecamatan %>, <%= pj.kabupaten_kota %></dd>
+        <dt class="col-4">Orang tua</dt><dd class="col-8"><%= pj.pekerjaan_ortu || '-' %> · <%= h.rp(pj.penghasilan_ortu) %>/bulan · <%= pj.jumlah_tanggungan || 0 %> tanggungan</dd>
+        <dt class="col-4">IPK / rapor</dt><dd class="col-8"><%= pj.ipk_terakhir ? 'IPK ' + Number(pj.ipk_terakhir).toFixed(2) : (pj.nilai_rata_rapor ? 'Rata-rata rapor ' + pj.nilai_rata_rapor : '-') %></dd>
+        <dt class="col-4">Alasan</dt><dd class="col-8"><%= pj.alasan || '-' %></dd>
+        <% if (pj.jalur === 'REKOMENDASI_WADEK3') { %>
+          <dt class="col-4">Direkomendasikan</dt><dd class="col-8"><%= pj.perekomendasi %> · No. <%= pj.nomor_surat_rekomendasi %> · <%= h.tgl(pj.tanggal_rekomendasi) %></dd>
+        <% } %>
+        <dt class="col-4">Berkas</dt><dd class="col-8"><% if (pj.berkas_path) { %><a href="/berkas/<%= pj.berkas_path %>" target="_blank"><i class="bi bi-paperclip"></i> Lihat berkas</a><% } else { %>-<% } %></dd>
+      </dl>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-header">Data desil DTSEN</div><div class="card-body small">
+      <p class="mb-1"><%- h.desilBadge(pj.desil) %> sumber: <b><%= (pj.sumber_desil || '-').replace('_',' ') %></b>
+        <% if (pj.ref_periode) { %> · data <%= pj.ref_periode %><% } %></p>
+      <% if (pj.program_bansos && pj.program_bansos.length) { %><p class="mb-1">Program bansos tercatat: <%= pj.program_bansos.join(', ') %></p><% } %>
+      <% if (pj.ref_desil && pj.ref_desil !== pj.desil) { %><div class="alert alert-warning py-1 mb-1">Database referensi kini mencatat desil <%= pj.ref_desil %> (berbeda dari saat pengajuan).</div><% } %>
+      <% if (pj.ref_bukti) { %><a href="/berkas/<%= pj.ref_bukti %>" target="_blank">Bukti tangkapan layar cekbansos</a> · <% } %>
+      <a href="/dtsen/cek?nik=<%= pj.nik %>">Catat/perbarui hasil cek</a> · <a href="<%= cekbansos %>" target="_blank" rel="noopener">Buka cekbansos.kemensos.go.id</a>
+    </div></div>
+
+    <% if (pj.catatan_verifikasi || pj.verifikator) { %>
+    <div class="card mb-3"><div class="card-header">Riwayat keputusan</div><div class="card-body small">
+      <% if (pj.verifikator) { %><div>Diverifikasi: <%= pj.verifikator %> (<%= h.tglJam(pj.diverifikasi_at) %>)</div><% } %>
+      <% if (pj.pemutus) { %><div>Diputuskan: <%= pj.pemutus %> (<%= h.tglJam(pj.diputuskan_at) %>)</div><% } %>
+      <% if (pj.catatan_verifikasi) { %><div class="mt-1">Catatan: <%= pj.catatan_verifikasi %></div><% } %>
+    </div></div>
+    <% } %>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-header">Skor prioritas</div><div class="card-body">
+      <div class="d-flex align-items-end gap-2 mb-2"><span class="display-6 fw-bold"><%= skor.total.toFixed(1) %></span><span class="text-muted mb-2">/ 100 · peringkat <%= peringkat %> di antrean</span></div>
+      <table class="table table-sm small mb-1">
+        <tr><td>Ekonomi (desil, maks 60)</td><td class="text-end"><%= skor.ekonomi %></td></tr>
+        <tr><td>Akademik (IPK/rapor, maks 25)</td><td class="text-end"><%= skor.akademik %></td></tr>
+        <tr><td>Tanggungan keluarga (maks 15)</td><td class="text-end"><%= skor.tanggungan %></td></tr>
+      </table>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-header">Pemeriksaan kelayakan</div><div class="card-body">
+      <ul class="syarat ps-0 mb-0 small">
+        <% cek.items.forEach(function(i){ %>
+          <li><i class="bi <%= i.ok ? 'bi-check-circle-fill text-success' : (i.level === 'saran' ? 'bi-exclamation-circle-fill text-warning' : 'bi-x-circle-fill text-danger') %>"></i><%= i.label %> <span class="text-muted">— <%= i.nilai %></span></li>
+        <% }) %>
+      </ul>
+    </div></div>
+
+    <% if (isOps && ['diajukan','diverifikasi','cadangan'].includes(pj.status)) { %>
+    <div class="card border-primary"><div class="card-header">Keputusan</div><div class="card-body">
+      <form method="post" action="/penerimaan/<%= pj.id %>/aksi">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="mb-2"><label class="form-label small">Catatan (wajib untuk penolakan)</label><textarea name="catatan" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="row g-2 mb-2">
+          <div class="col-7"><input name="nomor_sk" class="form-control form-control-sm" placeholder="Nomor SK penetapan"></div>
+          <div class="col-5"><input name="tanggal_sk" type="date" class="form-control form-control-sm" value="<%= h.isoDate() %>"></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <% if (pj.status === 'diajukan') { %><button name="aksi" value="verifikasi" class="btn btn-sm btn-info">Verifikasi berkas</button><% } %>
+          <button name="aksi" value="setujui" class="btn btn-sm btn-success" data-confirm="Setujui dan tetapkan sebagai penerima?" <%= cek.kuota.terisi >= cek.kuota.kuota ? 'disabled title="Kuota penuh"' : '' %>>Setujui (SK)</button>
+          <% if (pj.status !== 'cadangan') { %><button name="aksi" value="cadangan" class="btn btn-sm btn-secondary">Jadikan cadangan</button><% } %>
+          <button name="aksi" value="tolak" class="btn btn-sm btn-outline-danger" data-confirm="Tolak pengajuan ini?">Tolak</button>
+        </div>
+        <% if (cek.kuota.terisi >= cek.kuota.kuota) { %><p class="small text-warning-emphasis mt-2 mb-0">Kuota penuh — pengajuan dapat dijadikan cadangan untuk pergantian penerima.</p><% } %>
+      </form>
+    </div></div>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,21 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Dashboard Pembina', subtitle: 'Periode aktif: ' + h.escapeHtml(periode.nama),
+  actions: '<a href="/pembinaan/baru" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Kegiatan baru</a>' }) %>
+<div class="card">
+  <div class="card-header">Kegiatan pembinaan semester ini</div>
+  <div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Status</th><th class="text-end">Hadir / Peserta</th><th></th></tr></thead>
+    <tbody>
+    <% kegiatan.forEach(function(k){ %>
+      <tr>
+        <td><%= h.tgl(k.tanggal) %><div class="small text-muted"><%= String(k.jam_mulai).slice(0,5) %>–<%= String(k.jam_selesai).slice(0,5) %></div></td>
+        <td><%= k.judul %><div class="small text-muted"><%= h.LABEL.jenisKegiatan[k.jenis] %> · <%= k.lokasi %></div></td>
+        <td><%- h.badge(k.status) %> <% if (k.presensi_dibuka) { %><span class="badge text-bg-success">presensi dibuka</span><% } %></td>
+        <td class="text-end"><%= k.hadir %> / <%= k.peserta %></td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/pembinaan/<%= k.id %>">Kelola</a></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../partials/footer') %>

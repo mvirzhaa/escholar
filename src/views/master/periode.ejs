@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Periode akademik', subtitle: 'Periode aktif menjadi acuan laporan, pencairan, dan pembinaan' }) %>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Kode</th><th>Nama</th><th>Mulai</th><th>Selesai</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <% rows.forEach(function(p){ %>
+      <tr><td><code><%= p.kode %></code></td><td><%= p.nama %></td><td><%= h.tgl(p.tanggal_mulai) %></td><td><%= h.tgl(p.tanggal_selesai) %></td>
+        <td><%- p.aktif ? h.badge('aktif') : '' %></td>
+        <td class="text-end"><% if (!p.aktif) { %><form method="post" action="/master/periode/<%= p.id %>/aktif" data-confirm="Jadikan periode ini aktif?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-outline-primary">Jadikan aktif</button></form><% } %></td></tr>
+    <% }) %>
+    </tbody></table></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header">Tambah periode</div><div class="card-body">
+    <form method="post" action="/master/periode">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="mb-2"><label class="form-label">Kode</label><input name="kode" class="form-control" placeholder="20262" required pattern="\d{4}[12]"></div>
+      <div class="mb-2"><label class="form-label">Nama</label><input name="nama" class="form-control" placeholder="2026/2027 Genap" required></div>
+      <div class="mb-2"><label class="form-label">Tanggal mulai</label><input type="date" name="tanggal_mulai" class="form-control" required></div>
+      <div class="mb-3"><label class="form-label">Tanggal selesai</label><input type="date" name="tanggal_selesai" class="form-control" required></div>
+      <button class="btn btn-primary">Tambah</button>
+    </form>
+  </div></div></div>
+</div>
+<%- include('../partials/footer') %>

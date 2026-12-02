@@ -1,0 +1,42 @@
+<%- include('../partials/header') %>
+<%
+  const qs = new URLSearchParams(Object.assign({}, query, { format: 'csv' })).toString();
+  const aksi = '<a href="?' + qs + '" class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i>Ekspor CSV</a> <button onclick="window.print()" class="btn btn-outline-secondary"><i class="bi bi-printer"></i></button>';
+%>
+<%- include('../partials/page-title', { title: title, subtitle: 'Kehadiran pembinaan dihitung untuk ' + h.escapeHtml(periode.nama), actions: aksi }) %>
+<form class="card card-body filter-bar mb-3 d-flex flex-row flex-wrap gap-2">
+  <input name="q" class="form-control" style="max-width:200px" placeholder="NPM / nama" value="<%= query.q %>">
+  <select name="jenis" class="form-select" style="max-width:190px"><option value="">Semua beasiswa</option><% jenisList.forEach(function(j){ %><option value="<%= j.id %>" <%= query.jenis==j.id?'selected':'' %>><%= j.nama %></option><% }) %></select>
+  <select name="status" class="form-select" style="max-width:170px">
+    <% [['aktif_semua','Aktif + peringatan'],['aktif','Aktif'],['peringatan','Peringatan'],['dihentikan','Dihentikan'],['selesai','Selesai']].forEach(function(s){ %><option value="<%= s[0] %>" <%= status===s[0]?'selected':'' %>><%= s[1] %></option><% }) %>
+  </select>
+  <select name="jalur" class="form-select" style="max-width:170px"><option value="">Semua jalur</option><option value="PMB" <%= query.jalur==='PMB'?'selected':'' %>>PMB</option><option value="REKOMENDASI_WADEK3" <%= query.jalur==='REKOMENDASI_WADEK3'?'selected':'' %>>Rekomendasi WD III</option></select>
+  <% if (user.role !== 'wadek3') { %><select name="fakultas" class="form-select" style="max-width:190px"><option value="">Semua fakultas</option><% fakultasList.forEach(function(f){ %><option value="<%= f.id %>" <%= query.fakultas==f.id?'selected':'' %>><%= f.nama %></option><% }) %></select><% } %>
+  <select name="prodi" class="form-select" style="max-width:190px"><option value="">Semua prodi</option><% prodiList.forEach(function(p){ %><option value="<%= p.id %>" <%= query.prodi==p.id?'selected':'' %>><%= p.fak %> · <%= p.nama %></option><% }) %></select>
+  <input name="angkatan" type="number" class="form-control" style="max-width:120px" placeholder="Angkatan" value="<%= query.angkatan %>">
+  <select name="kategori" class="form-select" style="max-width:170px"><option value="">Beasiswa + afirmasi</option><option value="beasiswa" <%= query.kategori==='beasiswa'?'selected':'' %>>Beasiswa saja</option><option value="afirmasi" <%= query.kategori==='afirmasi'?'selected':'' %>>Jalur afirmasi</option></select>
+  <select name="krs" class="form-select" style="max-width:150px"><option value="">Status KRS</option><option value="sudah" <%= query.krs==='sudah'?'selected':'' %>>Sudah KRS</option><option value="belum" <%= query.krs==='belum'?'selected':'' %>>Belum KRS</option><option value="tidak_ada" <%= query.krs==='tidak_ada'?'selected':'' %>>Belum ada data</option></select>
+  <select name="periode" class="form-select" style="max-width:190px"><% periodeList.forEach(function(p){ %><option value="<%= p.id %>" <%= periode.id==p.id?'selected':'' %>>Kehadiran: <%= p.nama %></option><% }) %></select>
+  <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i></button>
+</form>
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card stat"><div class="card-body py-2"><div class="lbl">Jumlah peserta</div><div class="val"><%= ringkas.total %></div></div></div></div>
+  <div class="col-md-3"><div class="card stat ok"><div class="card-body py-2"><div class="lbl">Nilai UKT dari sponsor / semester</div><div class="val fs-5"><%= h.rp(ringkas.sponsor) %></div></div></div></div>
+  <div class="col-md-3"><div class="card stat warn"><div class="card-body py-2"><div class="lbl">Belum KRS</div><div class="val"><%= ringkas.belumKrs %></div></div></div></div>
+  <div class="col-md-3"><div class="card stat"><div class="card-body py-2"><div class="lbl">Rata-rata IPK terakhir</div><div class="val"><%= ringkas.ipk ? ringkas.ipk.toFixed(2) : '-' %></div></div></div></div>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>NPM</th><th>Nama</th><th>Fak · Prodi</th><th>Beasiswa</th><th>Ditanggung</th><th class="text-end">UKT sponsor</th><th>KRS</th><th class="text-end">IPK</th><th class="text-end">Hadir</th><th>Status</th><th class="no-print"></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="11" class="text-muted">Tidak ada data.</td></tr><% } %>
+  <% rows.forEach(function(r){ %>
+    <tr><td><a href="/mahasiswa/<%= r.mahasiswa_id %>"><%= r.nim %></a></td><td><%= r.nama %><% if (r.pengganti) { %> <span class="badge text-bg-info">pengganti</span><% } %></td><td class="small"><%= r.fak %> · <%= r.prodi %></td>
+      <td class="small"><%= r.jenis %></td><td class="small"><%= r.komponen_ditanggung || '' %></td><td class="text-end small"><%= r.nominal_sponsor ? h.rp(r.nominal_sponsor) : '' %></td>
+      <td><%- r.status_krs ? h.badge(r.status_krs, h.LABEL.krs[r.status_krs]) : '<span class="small text-muted">-</span>' %></td>
+      <td class="text-end <%= r.ipk_terakhir && r.ipk_terakhir < r.min_ipk ? 'text-danger fw-semibold' : '' %>"><%= r.ipk_terakhir ? Number(r.ipk_terakhir).toFixed(2) : '-' %></td>
+      <td class="text-end"><%= r.kehadiran !== null && r.kehadiran !== undefined ? Number(r.kehadiran) + '%' : '-' %></td>
+      <td><%- h.badge(r.status) %></td>
+      <td class="no-print text-end"><a href="/mahasiswa/<%= r.mahasiswa_id %>" class="btn btn-sm btn-outline-primary" title="Grafik kemajuan"><i class="bi bi-graph-up"></i></a></td></tr>
+  <% }) %>
+  </tbody></table></div></div>
+<%- include('../partials/footer') %>

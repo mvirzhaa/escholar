@@ -1,0 +1,28 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Unggah ekspor data dari sistem PMB untuk membuat pengajuan sekaligus akun mahasiswa' }) %>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <form method="post" action="/penerimaan/pmb/impor" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="mb-3"><label class="form-label">File CSV (pemisah koma atau titik koma)</label><input type="file" name="file" accept=".csv,.txt" class="form-control" required></div>
+      <button class="btn btn-primary"><i class="bi bi-upload me-1"></i>Impor</button>
+      <a href="/penerimaan/pmb/template.csv" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i>Unduh template</a>
+    </form>
+    <hr>
+    <p class="small mb-1 fw-semibold">Kolom:</p>
+    <p class="small"><% kolom.forEach(function(k){ %><code><%= k %></code> <% }) %></p>
+    <ul class="small text-muted mb-0">
+      <li>Mahasiswa yang NPM-nya belum ada akan dibuatkan akun (login email; password awal sesuai pengaturan, default <code>password123</code>).</li>
+      <li><code>kode_prodi</code> sesuai menu Fakultas & prodi (mis. FTS-TI); <code>kode_beasiswa</code> sesuai menu Jenis beasiswa (mis. KIPK, OTA).</li>
+      <li>Halaman ini untuk <b>calon</b> (seleksi). Untuk memasukkan penerima yang sudah ditetapkan (rekap BAAK), gunakan menu <a href="/impor">Impor data penerima</a>.</li>
+      <li>Kolom <code>desil</code> boleh kosong — sistem mengambil desil dari database referensi DTSEN berdasarkan NIK.</li>
+      <li>Setiap baris diproses terpisah; baris gagal tidak membatalkan baris lain.</li>
+    </ul>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">Riwayat impor</div><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Waktu</th><th>File</th><th class="text-end">Berhasil</th><th class="text-end">Gagal</th></tr></thead>
+    <tbody><% log.forEach(function(l){ %><tr><td class="small"><%= h.tglJam(l.created_at) %></td><td class="small"><%= l.nama_file %></td><td class="text-end"><%= l.berhasil %></td>
+      <td class="text-end"><%= l.gagal %><% if (l.gagal) { %><details class="small text-start"><summary>detail</summary><% l.error_detail.forEach(function(e){ %><div>Baris <%= e.baris %>: <%= e.error %></div><% }) %></details><% } %></td></tr><% }) %></tbody>
+  </table></div></div></div>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,37 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Catat hasil pengecekan desil DTSEN beserta bukti' }) %>
+<form class="card card-body mb-3 d-flex flex-row gap-2" method="get"><input name="nik" class="form-control" style="max-width:280px" placeholder="NIK 16 digit" value="<%= nik %>" pattern="\d{16}" required><button class="btn btn-outline-primary">Cari di database</button></form>
+<% if (nik) { %>
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-header">Data saat ini</div><div class="card-body small">
+      <% if (ref) { %><div class="fs-6 fw-semibold"><%= ref.nama %></div><div><%- h.desilBadge(ref.desil) %> <%- h.badge(ref.status_verifikasi) %></div>
+        <div>Program: <%= (ref.program_bansos || []).join(', ') || '-' %></div><div>Sumber: <%= ref.sumber %> · <%= ref.periode_data || '' %> · dicek <%= h.tgl(ref.tanggal_cek) %></div>
+        <% if (ref.bukti_file) { %><a href="/berkas/<%= ref.bukti_file %>" target="_blank">Lihat bukti</a><% } %>
+      <% } else { %><p class="text-muted mb-0">NIK belum ada di database referensi.</p><% } %>
+      <% if (m) { %><hr><div>Mahasiswa: <a href="/mahasiswa/<%= m.id %>"><%= m.nim %> · <%= m.nama %></a></div><% } %>
+    </div></div>
+    <div class="card"><div class="card-header">Langkah cek manual</div><div class="card-body small">
+      <ol class="mb-2"><li>Buka <a href="<%= cekbansos %>" target="_blank" rel="noopener">cekbansos.kemensos.go.id <i class="bi bi-box-arrow-up-right"></i></a> (atau <a href="<%= bps %>" target="_blank" rel="noopener">Cek DTSEN BPS</a>).</li>
+        <li>Masukkan NIK <code><%= nik %></code> dan kode captcha, klik <i>Cari Data</i>.</li><li>Ambil tangkapan layar hasil (desil & program).</li><li>Isi formulir di samping dan unggah tangkapan layar.</li></ol>
+      <% if (apiAktif) { %><form method="post" action="/dtsen/cek/api"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="nik" value="<%= nik %>"><button class="btn btn-sm btn-success"><i class="bi bi-plug"></i> Cek via API resmi</button></form><% } %>
+    </div></div>
+  </div>
+  <div class="col-lg-7"><div class="card"><div class="card-header">Catat hasil</div><div class="card-body">
+    <form method="post" action="/dtsen/cek" enctype="multipart/form-data" class="row g-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="nik" value="<%= nik %>">
+      <div class="col-md-8"><label class="form-label">Nama</label><input name="nama" class="form-control" value="<%= (ref && ref.nama) || (m && m.nama) || '' %>" required></div>
+      <div class="col-md-4"><label class="form-label">Tanggal cek</label><input type="date" name="tanggal_cek" class="form-control" value="<%= h.isoDate() %>"></div>
+      <div class="col-md-5"><label class="form-label">Hasil</label><select name="terdaftar" class="form-select"><option value="ya">Terdaftar DTSEN</option><option value="tidak">Tidak terdaftar</option></select></div>
+      <div class="col-md-3"><label class="form-label">Desil</label><select name="desil" class="form-select"><option value="">—</option><% for (let d=1; d<=10; d++){ %><option <%= ref && ref.desil==d?'selected':'' %>><%= d %></option><% } %></select></div>
+      <div class="col-md-4"><label class="form-label">Program bansos</label><select name="program" class="form-select" multiple size="3"><% program.forEach(function(p){ %><option <%= ref && (ref.program_bansos||[]).includes(p)?'selected':'' %>><%= p %></option><% }) %></select></div>
+      <div class="col-md-4"><label class="form-label">Kecamatan</label><input name="kecamatan" class="form-control" value="<%= (ref && ref.kecamatan) || (m && m.kecamatan) || '' %>"></div>
+      <div class="col-md-4"><label class="form-label">Kab/Kota</label><input name="kabupaten_kota" class="form-control" value="<%= (ref && ref.kabupaten_kota) || (m && m.kabupaten_kota) || '' %>"></div>
+      <div class="col-md-4"><label class="form-label">Provinsi</label><input name="provinsi" class="form-control" value="<%= (ref && ref.provinsi) || (m && m.provinsi) || '' %>"></div>
+      <div class="col-md-6"><label class="form-label">Tangkapan layar (wajib agar valid)</label><input type="file" name="bukti" class="form-control" accept=".png,.jpg,.jpeg,.pdf"></div>
+      <div class="col-md-6"><label class="form-label">Catatan</label><input name="catatan" class="form-control"></div>
+      <div class="col-12"><button class="btn btn-primary">Simpan hasil</button></div>
+    </form></div></div></div>
+</div>
+<% } %>
+<%- include('../partials/footer') %>

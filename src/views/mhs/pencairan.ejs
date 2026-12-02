@@ -1,0 +1,15 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title }) %>
+<div class="card"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>Periode</th><th>Beasiswa</th><th>Tahap</th><th>Rincian</th><th class="text-end">Total</th><th>Status</th><th>Tanggal cair</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="7" class="text-muted">Belum ada pencairan.</td></tr><% } %>
+  <% rows.forEach(function(r){ %>
+    <tr><td><%= r.periode %></td><td><%= r.jenis %></td><td><%= r.bulan ? h.namaBulan(r.bulan.slice(0,7)) : 'Tahap ' + r.tahap %></td>
+      <td class="small"><% (r.detail || []).forEach(function(d){ %><div><%= d.komponen %>: <%= h.rp(d.nominal) %> <span class="text-muted">(ke <%= d.dibayar_ke %>)</span></div><% }) %></td>
+      <td class="text-end fw-semibold"><%= h.rp(r.nominal_total) %></td>
+      <td><%- h.badge(r.status) %><% if (r.status === 'ditunda' && r.syarat && r.syarat.items) { %><div class="small text-danger"><% r.syarat.items.filter(i => !i.ok).forEach(function(i){ %><div>✗ <%= i.label %></div><% }) %></div><% } %></td>
+      <td><%= h.tgl(r.tanggal_cair) %><div class="small text-muted"><%= r.nomor_referensi %></div></td></tr>
+  <% }) %>
+  </tbody></table></div></div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,59 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Sumber: rekap penerima beasiswa BAAK (Excel) — sekaligus membuat akun login mahasiswa' }) %>
+
+<% if (hasil) { const r = hasil.ringkas; %>
+<div class="card mb-3 border-success"><div class="card-header">Ringkasan impor</div><div class="card-body">
+  <div class="row g-3 mb-2">
+    <div class="col-6 col-md-3"><div class="stat card ok"><div class="card-body py-2"><div class="lbl">Baris diproses</div><div class="val"><%= hasil.valid %> <small class="fs-6 text-muted">/ <%= hasil.total %></small></div></div></div></div>
+    <% if (r) { %>
+    <div class="col-6 col-md-3"><div class="stat card"><div class="card-body py-2"><div class="lbl">Penerima baru / diperbarui</div><div class="val"><%= r.penerimaBaru %> / <%= r.penerimaDiperbarui %></div></div></div></div>
+    <div class="col-6 col-md-3"><div class="stat card"><div class="card-body py-2"><div class="lbl">Mahasiswa baru / diperbarui</div><div class="val"><%= r.mahasiswaBaru %> / <%= r.mahasiswaDiperbarui %></div></div></div></div>
+    <div class="col-6 col-md-3"><div class="stat card ok"><div class="card-body py-2"><div class="lbl">Akun login baru</div><div class="val"><%= r.akunBaru %></div><div class="small text-muted">password awal: <code><%= config.mahasiswa.passwordAwal %></code></div></div></div></div>
+    <% } %>
+  </div>
+  <% if (r) { %>
+    <ul class="small mb-2">
+      <li>Status KRS / IPK tersimpan untuk <b><%= r.statusSemester %></b> mahasiswa (periode <%= periodeAktif.nama %>).</li>
+      <% if (r.prodiBaru) { %><li><%= r.prodiBaru %> program studi baru ditambahkan.</li><% } %>
+      <% if (r.jenisBaru.length) { %><li class="text-warning-emphasis">Jenis beasiswa baru dibuat otomatis: <b><%= r.jenisBaru.join(', ') %></b> — lengkapi syarat & nominalnya di menu Jenis beasiswa.</li><% } %>
+    </ul>
+    <% if (r.tidakAdaDiFile.length) { %>
+      <details class="mb-2"><summary class="text-danger"><%= r.tidakAdaDiFile.length %> penerima aktif tidak tercantum di file (tidak diubah — tinjau untuk pemberhentian/pergantian)</summary>
+        <table class="table table-sm small mt-2"><% r.tidakAdaDiFile.forEach(function(t){ %><tr><td><%= t.nim %></td><td><%= t.nama %></td><td><%= t.jenis %></td>
+          <td><a href="/pemberhentian/baru?penerima=<%= t.id %>">usulkan berhenti</a></td></tr><% }) %></table></details>
+    <% } %>
+  <% } %>
+  <% if (hasil.errors.length) { %>
+    <details open><summary class="text-danger"><%= hasil.errors.length %> baris gagal</summary>
+      <table class="table table-sm small mt-2"><thead><tr><th>Baris</th><th>NPM</th><th>Kesalahan</th></tr></thead>
+      <% hasil.errors.slice(0, 200).forEach(function(e){ %><tr><td><%= e.baris %></td><td><%= e.npm %></td><td><%= e.error %></td></tr><% }) %></table></details>
+  <% } %>
+</div></div>
+<% } %>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <form method="post" action="/impor" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="mb-3"><label class="form-label">Periode data</label>
+        <select name="periode_id" class="form-select"><% periodeList.forEach(function(p){ %><option value="<%= p.id %>" <%= p.id === periodeAktif.id ? 'selected' : '' %>><%= p.nama %></option><% }) %></select></div>
+      <div class="mb-3"><label class="form-label">File CSV</label><input type="file" name="file" accept=".csv,.txt" class="form-control" required></div>
+      <button class="btn btn-primary" data-confirm="Impor data? Penerima & akun mahasiswa akan dibuat/diperbarui."><i class="bi bi-upload me-1"></i>Impor</button>
+      <a href="/impor/template.csv" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i>Template</a>
+    </form>
+    <hr>
+    <p class="small fw-semibold mb-1">Format yang diterima</p>
+    <ol class="small text-muted">
+      <li><b>CSV hasil konversi</b> workbook rekap BAAK:<br><code>python3 scripts/excel-ke-csv.py REKAP.xlsx data/penerima.csv</code><br>(membaca semua sheet per jenis beasiswa, status KRS, No HP, IPS/IPK).</li>
+      <li><b>Sheet "ALL Beasiswa"</b> disimpan sebagai CSV (kolom NO, NPM, NAMA, FAKULTAS, PROGRAM STUDI, JENIS BEASISWA, KOMPONEN BIAYA YANG DITANGGUNG, JUMLAH UKT DARI SPONSOR, KETERANGAN, Status KRS).</li>
+    </ol>
+    <p class="small text-muted mb-0">Kolom lengkap: <% kolom.forEach(function(k){ %><code><%= k %></code> <% }) %>.
+      Kolom <code>email</code> opsional — bila kosong, email login dibuat <code>NPM@<%= config.mahasiswa.emailDomain %></code>.
+      Impor ulang aman: data yang sama diperbarui, bukan diduplikasi.</p>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">Riwayat impor</div><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Waktu</th><th>File</th><th class="text-end">Baris</th><th class="text-end">Gagal</th><th>Oleh</th></tr></thead>
+    <tbody><% log.forEach(function(l){ %><tr><td class="small"><%= h.tglJam(l.created_at) %></td><td class="small"><%= l.nama_file %></td><td class="text-end"><%= l.berhasil %></td><td class="text-end"><%= l.gagal %></td><td class="small"><%= l.oleh %></td></tr><% }) %></tbody>
+  </table></div></div></div>
+</div>
+<%- include('../partials/footer') %>

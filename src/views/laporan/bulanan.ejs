@@ -1,0 +1,22 @@
+<%- include('../partials/header') %>
+<% const qs = new URLSearchParams(Object.assign({}, query, { format: 'csv' })).toString(); const tot = ringkas.reduce((s, r) => s + Number(r.dana), 0); %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Penerimaan & pengeluaran dana per jenis beasiswa',
+  actions: '<a href="?' + qs + '" class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i>Ekspor</a> <button onclick="window.print()" class="btn btn-outline-secondary"><i class="bi bi-printer"></i></button>' }) %>
+<form class="card card-body filter-bar mb-3 d-flex flex-row gap-2"><input type="month" name="bulan" class="form-control" style="max-width:200px" value="<%= bulan %>"><button class="btn btn-outline-primary">Tampilkan</button></form>
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Ringkasan per jenis beasiswa</div><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Jenis</th><th class="text-end">Aktif</th><th class="text-end">Baru</th><th class="text-end">Berhenti</th><th class="text-end">Pencairan</th><th class="text-end">Dana dicairkan</th></tr></thead>
+    <tbody><% ringkas.filter(r => r.aktif || r.baru || r.berhenti || r.n_cair).forEach(function(r){ %><tr><td><%= r.nama %></td><td class="text-end"><%= r.aktif %></td><td class="text-end"><%= r.baru %></td><td class="text-end"><%= r.berhenti %></td><td class="text-end"><%= r.n_cair %></td><td class="text-end"><%= h.rp(r.dana) %></td></tr><% }) %>
+      <tr class="fw-bold"><td>Total</td><td class="text-end"><%= ringkas.reduce((s,r)=>s+r.aktif,0) %></td><td class="text-end"><%= ringkas.reduce((s,r)=>s+r.baru,0) %></td><td class="text-end"><%= ringkas.reduce((s,r)=>s+r.berhenti,0) %></td><td class="text-end"><%= ringkas.reduce((s,r)=>s+r.n_cair,0) %></td><td class="text-end"><%= h.rp(tot) %></td></tr></tbody>
+  </table></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Tren dana dicairkan 12 bulan</div><div class="card-body"><div class="chart-box"><canvas id="ch"></canvas></div></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header">Kegiatan pembinaan bulan ini</div><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Tanggal</th><th>Kegiatan</th><th class="text-end">Hadir / peserta</th></tr></thead>
+  <tbody><% if (!kegiatan.length) { %><tr><td colspan="3" class="text-muted">Tidak ada kegiatan.</td></tr><% } %><% kegiatan.forEach(function(k){ %><tr><td><%= h.tgl(k.tanggal) %></td><td><%= k.judul %></td><td class="text-end"><%= k.hadir %> / <%= k.peserta %></td></tr><% }) %></tbody></table></div></div>
+<div class="card"><div class="card-header">Rincian pencairan (<%= detail.length %>)</div><div class="table-responsive" style="max-height:500px"><table class="table table-sm mb-0">
+  <thead><tr><th>Tanggal</th><th>NPM</th><th>Nama</th><th>Fak</th><th>Beasiswa</th><th class="text-end">Nominal</th><th>Referensi</th></tr></thead>
+  <tbody><% detail.forEach(function(d){ %><tr><td><%= h.tgl(d.tanggal_cair) %></td><td><%= d.nim %></td><td><%= d.nama %></td><td><%= d.fakultas %></td><td class="small"><%= d.jenis %></td><td class="text-end"><%= h.rp(d.nominal_total) %></td><td class="small"><%= d.nomor_referensi %></td></tr><% }) %></tbody></table></div></div>
+<script>new Chart(document.getElementById('ch'), { type: 'bar', data: { labels: <%- h.json(tren.map(t => t.bulan)) %>, datasets: [{ label: 'Dana', data: <%- h.json(tren.map(t => Number(t.dana))) %>, backgroundColor: '#2e75b6' }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: v => (v/1e6) + ' jt' } } } } });</script>
+<%- include('../partials/footer') %>

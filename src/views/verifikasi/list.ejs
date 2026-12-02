@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Laporan yang disetujui menjadi dasar pemenuhan syarat pencairan' }) %>
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link <%= jenis==='akademik'?'active':'' %>" href="?jenis=akademik">Laporan akademik <span class="badge text-bg-primary"><%= hitung.akademik %></span></a></li>
+  <li class="nav-item"><a class="nav-link <%= jenis==='keuangan'?'active':'' %>" href="?jenis=keuangan">Laporan keuangan <span class="badge text-bg-primary"><%= hitung.keuangan %></span></a></li>
+  <li class="nav-item"><a class="nav-link <%= jenis==='tagihan'?'active':'' %>" href="?jenis=tagihan">Laporan tagihan perkuliahan <span class="badge text-bg-primary"><%= hitung.tagihan %></span></a></li>
+</ul>
+<form class="card card-body filter-bar mb-3 d-flex flex-row flex-wrap gap-2">
+  <input type="hidden" name="jenis" value="<%= jenis %>">
+  <select name="status" class="form-select" style="max-width:170px"><% [['diajukan','Menunggu'],['revisi','Revisi'],['disetujui','Disetujui'],['draft','Draf'],['','Semua']].forEach(function(s){ %><option value="<%= s[0] %>" <%= status===s[0]?'selected':'' %>><%= s[1] %></option><% }) %></select>
+  <select name="periode" class="form-select" style="max-width:200px"><option value="">Semua periode</option><% periodeList.forEach(function(p){ %><option value="<%= p.id %>" <%= query.periode==p.id?'selected':'' %>><%= p.nama %></option><% }) %></select>
+  <select name="beasiswa" class="form-select" style="max-width:200px"><option value="">Semua beasiswa</option><% beasiswaList.forEach(function(b){ %><option value="<%= b.id %>" <%= query.beasiswa==b.id?'selected':'' %>><%= b.nama %></option><% }) %></select>
+  <input name="q" class="form-control" style="max-width:200px" placeholder="NPM / nama" value="<%= query.q %>">
+  <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i></button>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Diajukan</th><th>Mahasiswa</th><th>Beasiswa</th><th>Periode</th>
+    <% if (jenis==='akademik') { %><th class="text-end">Smt</th><th class="text-end">IPS</th><th class="text-end">IPK</th><% } else if (jenis==='keuangan') { %><th class="text-end">Diterima</th><th class="text-end">Dilaporkan</th><% } else { %><th class="text-end">Tagihan</th><th class="text-end">Ditanggung</th><th class="text-end">UKT sponsor</th><% } %>
+    <th>Status</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="9" class="text-muted">Tidak ada laporan.</td></tr><% } %>
+  <% rows.forEach(function(r){ %>
+    <tr><td class="small"><%= h.tglJam(r.submitted_at) %></td><td><%= r.nama %><div class="small text-muted"><%= r.nim %></div></td><td><%= r.jenis %></td><td class="small"><%= r.periode %></td>
+      <% if (jenis==='akademik') { %><td class="text-end"><%= r.semester_ke %></td><td class="text-end"><%= Number(r.ips).toFixed(2) %></td>
+        <td class="text-end fw-semibold <%= r.ipk < r.min_ipk ? 'text-danger' : '' %>"><%= Number(r.ipk).toFixed(2) %></td>
+      <% } else if (jenis==='keuangan') { %><td class="text-end"><%= h.rp(r.total_diterima) %></td><td class="text-end"><%= h.rp(r.total_pengeluaran) %></td>
+      <% } else { %><td class="text-end"><%= h.rp(r.total_tagihan) %></td><td class="text-end"><%= h.rp(r.total_ditanggung) %></td>
+        <td class="text-end <%= r.nominal_sponsor && Number(r.total_ditanggung) > Number(r.nominal_sponsor) ? 'text-danger' : '' %>"><%= h.rp(r.nominal_sponsor) %></td><% } %>
+      <td><%- h.badge(r.status) %></td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/verifikasi/<%= jenis %>/<%= r.id %>"><%= r.status==='diajukan' ? 'Periksa' : 'Lihat' %></a></td></tr>
+  <% }) %>
+  </tbody></table></div></div>
+<%- include('../partials/footer') %>

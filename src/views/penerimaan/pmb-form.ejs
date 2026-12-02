@@ -1,0 +1,40 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Input pengajuan jalur PMB', subtitle: 'Periode: ' + h.escapeHtml(periode.nama) }) %>
+<form method="post" action="/penerimaan/pmb/baru" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card mb-3"><div class="card-header">Beasiswa yang diajukan</div><div class="card-body row g-3">
+    <div class="col-md-5"><label class="form-label">Jenis beasiswa *</label>
+      <select name="jenis_beasiswa_id" class="form-select" required><% jenis.forEach(function(j){ %><option value="<%= j.id %>"><%= j.nama %> (desil ≤ <%= j.max_desil || 'bebas' %>)</option><% }) %></select></div>
+    <div class="col-md-7"><label class="form-label">Data mahasiswa</label><div>
+      <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="mode" value="baru" id="mb" checked onchange="toggleMode()"><label class="form-check-label" for="mb">Mahasiswa baru (belum ada di sistem)</label></div>
+      <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="mode" value="lama" id="ml" onchange="toggleMode()"><label class="form-check-label" for="ml">Sudah terdaftar (cukup NPM)</label></div>
+    </div></div>
+  </div></div>
+
+  <div id="mode-lama" class="card mb-3 d-none"><div class="card-body">
+    <label class="form-label">NPM</label><input name="nim" id="nim-lama" class="form-control" style="max-width:260px" disabled>
+  </div></div>
+  <div id="mode-baru"><%- include('../mahasiswa/_fields', { m: m, prodi: prodi, lengkap: false }) %></div>
+
+  <div class="card mb-3"><div class="card-header">Data desil DTSEN</div><div class="card-body row g-3">
+    <div class="col-12 small text-muted">Desil otomatis diambil dari <a href="/dtsen" target="_blank">database referensi DTSEN</a> berdasarkan NIK.
+      Jika NIK belum ada di database, cek mandiri di <a href="<%= cekbansos %>" target="_blank" rel="noopener">cekbansos.kemensos.go.id <i class="bi bi-box-arrow-up-right"></i></a> lalu isi di bawah.</div>
+    <div class="col-md-3"><label class="form-label">Desil (jika manual)</label><select name="desil" class="form-select"><option value="">—</option><% for (let d=1; d<=10; d++){ %><option><%= d %></option><% } %></select></div>
+    <div class="col-md-4"><label class="form-label">Sumber</label><select name="sumber_desil" class="form-select"><option value="cek_manual">Cek manual cekbansos</option><option value="tidak_terdaftar">Tidak terdaftar DTSEN</option></select></div>
+    <div class="col-md-5"><label class="form-label">Berkas pendukung (PDF/JPG, opsional)</label><input type="file" name="berkas" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+    <div class="col-12"><label class="form-label">Catatan / alasan</label><textarea name="alasan" class="form-control" rows="2" placeholder="mis. yatim, orang tua buruh harian, pemegang KIP SMA"></textarea></div>
+  </div></div>
+  <a href="/penerimaan" class="btn btn-outline-secondary">Batal</a>
+  <button class="btn btn-primary"><i class="bi bi-save me-1"></i>Simpan pengajuan</button>
+</form>
+<script>
+function toggleMode() {
+  const lama = document.getElementById('ml').checked;
+  document.getElementById('mode-lama').classList.toggle('d-none', !lama);
+  document.getElementById('mode-baru').classList.toggle('d-none', lama);
+  document.querySelectorAll('#mode-baru input, #mode-baru select').forEach(e => e.disabled = lama);
+  document.getElementById('nim-lama').disabled = !lama;
+  document.getElementById('nim-lama').required = lama;
+}
+</script>
+<%- include('../partials/footer') %>

@@ -1,0 +1,26 @@
+<%- include('../partials/header') %>
+<div class="login-wrap">
+  <div class="text-center mb-4">
+    <div class="display-5 text-primary"><i class="bi bi-mortarboard-fill"></i></div>
+    <h1 class="h4 mb-0"><%= config.appName %></h1>
+    <div class="text-muted">Sistem Informasi Manajemen Beasiswa<br><%= config.institusi %></div>
+  </div>
+  <div class="card shadow-sm">
+    <div class="card-body p-4">
+      <form method="post" action="/login">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="mb-3">
+          <label class="form-label">Email / username</label>
+          <input name="username" class="form-control" required autofocus autocomplete="username" placeholder="email@student... atau NPM">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input name="password" type="password" class="form-control" required autocomplete="current-password">
+        </div>
+        <button class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right me-1"></i>Masuk</button>
+      </form>
+    </div>
+  </div>
+  <p class="text-center text-muted small mt-3">Mahasiswa penerima beasiswa masuk menggunakan <b>email</b> (atau NPM).<br>Password awal: <code>password123</code> — wajib diganti setelah login pertama.</p>
+</div>
+<%- include('../partials/footer') %>

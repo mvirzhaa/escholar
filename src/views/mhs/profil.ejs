@@ -1,0 +1,17 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: m.nim + ' · ' + h.escapeHtml(m.prodi) }) %>
+<div class="row"><div class="col-lg-8"><div class="card"><div class="card-body">
+  <form method="post" class="row g-3">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="col-md-6"><label class="form-label">No. HP</label><input name="no_hp" class="form-control" value="<%= m.no_hp %>"></div>
+    <div class="col-md-6"><label class="form-label">Email</label><input name="email" type="email" class="form-control" value="<%= m.email %>"></div>
+    <div class="col-12"><label class="form-label">Alamat tinggal saat ini</label><input name="alamat" class="form-control" value="<%= m.alamat %>"></div>
+    <div class="col-12"><hr><b>Rekening penerimaan beasiswa</b><div class="form-text">Pastikan rekening atas nama Anda sendiri.</div></div>
+    <div class="col-md-3"><label class="form-label">Bank</label><input name="bank_nama" class="form-control" value="<%= m.bank_nama %>"></div>
+    <div class="col-md-4"><label class="form-label">No. rekening</label><input name="bank_no_rekening" class="form-control" value="<%= m.bank_no_rekening %>"></div>
+    <div class="col-md-5"><label class="form-label">Atas nama</label><input name="bank_atas_nama" class="form-control" value="<%= m.bank_atas_nama %>"></div>
+    <div class="col-12"><button class="btn btn-primary">Simpan</button></div>
+  </form>
+  <p class="small text-muted mt-3 mb-0">Perubahan NIK, prodi, atau data keluarga hubungi admin beasiswa.</p>
+</div></div></div></div>
+<%- include('../partials/footer') %>

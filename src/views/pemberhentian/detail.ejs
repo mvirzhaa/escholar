@@ -1,0 +1,49 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title + ' — ' + pb.nama, subtitle: pb.nim + ' · ' + pb.fakultas + ' · ' + h.escapeHtml(pb.jenis) + ' · ' + h.badge(x.status) }) %>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header">Usulan</div><div class="card-body small"><dl class="row mb-0">
+      <dt class="col-4">Alasan</dt><dd class="col-8"><%= h.LABEL.alasanBerhenti[x.alasan_kategori] %></dd>
+      <dt class="col-4">Uraian</dt><dd class="col-8"><%= x.uraian %></dd>
+      <dt class="col-4">Bukti</dt><dd class="col-8"><% if (x.file_bukti) { %><a href="/berkas/<%= x.file_bukti %>" target="_blank">lihat</a><% } else { %>-<% } %></dd>
+      <dt class="col-4">Diusulkan</dt><dd class="col-8"><%= x.pengusul %> · <%= h.tglJam(x.diusulkan_at) %></dd>
+      <dt class="col-4">Pengganti</dt><dd class="col-8"><%= x.perlu_pengganti ? 'diperlukan' : 'tidak' %></dd>
+      <% if (x.pemutus) { %><dt class="col-4">Keputusan</dt><dd class="col-8"><%= x.pemutus %> · <%= h.tglJam(x.diputuskan_at) %><br>SK <%= x.nomor_sk || '-' %> · efektif <%= h.tgl(x.tanggal_efektif) %><br><%= x.catatan_keputusan %></dd><% } %>
+    </dl>
+    <% if (sp.length) { %><hr><% sp.forEach(function(s){ %><div>SP<%= s.tingkat %> · <%= h.tgl(s.created_at) %> · <%= s.alasan %></div><% }) %><% } %>
+    </div></div>
+    <% if (isOps && x.status === 'diusulkan') { %>
+    <div class="card border-primary"><div class="card-header">Keputusan</div><div class="card-body">
+      <form method="post" action="/pemberhentian/<%= x.id %>/putuskan" class="row g-2"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="col-md-6"><input name="nomor_sk" class="form-control form-control-sm" placeholder="Nomor SK pemberhentian"></div>
+        <div class="col-md-6"><input type="date" name="tanggal_efektif" class="form-control form-control-sm" value="<%= h.isoDate() %>"></div>
+        <div class="col-12"><input name="catatan" class="form-control form-control-sm" placeholder="Catatan (wajib bila ditolak)"></div>
+        <div class="col-12 d-flex gap-2"><button name="aksi" value="setujui" class="btn btn-danger btn-sm" data-confirm="Hentikan beasiswa penerima ini? Pencairan yang belum cair akan dibatalkan.">Setujui pemberhentian</button>
+          <button name="aksi" value="tolak" class="btn btn-outline-secondary btn-sm">Tolak usulan</button></div>
+      </form></div></div>
+    <% } %>
+  </div>
+  <div class="col-lg-6">
+    <% if (pergantian) { %>
+      <div class="card border-success"><div class="card-header">Penerima pengganti</div><div class="card-body small">
+        <b><%= pergantian.nama %></b> (<%= pergantian.nim %>) — <%= pergantian.jenis %><br>SK <%= pergantian.nomor_sk %> · <%= h.tgl(pergantian.tanggal) %><br><%= pergantian.catatan || '' %></div></div>
+    <% } else if (isOps && x.status === 'disetujui' && x.perlu_pengganti) { %>
+      <div class="card border-success"><div class="card-header">Tetapkan penerima pengganti</div><div class="card-body">
+        <form method="post" action="/pemberhentian/<%= x.id %>/ganti"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="row g-2 mb-2">
+            <div class="col-md-6"><label class="form-label small">Masuk ke beasiswa</label><select name="jenis_beasiswa_id" class="form-select form-select-sm"><% jenisTarget.forEach(function(j){ %><option value="<%= j.id %>"><%= j.nama %></option><% }) %></select></div>
+            <div class="col-md-6"><label class="form-label small">Nomor SK pergantian *</label><input name="nomor_sk" class="form-control form-control-sm" required></div>
+            <div class="col-md-6"><label class="form-label small">Tanggal SK</label><input type="date" name="tanggal_sk" class="form-control form-control-sm" value="<%= h.isoDate() %>"></div>
+            <div class="col-md-6"><label class="form-label small">atau NPM langsung</label><input name="nim" class="form-control form-control-sm" placeholder="NPM mahasiswa terdaftar"></div>
+          </div>
+          <p class="small text-muted mb-1">Calon dari daftar cadangan / terverifikasi (urut skor prioritas):</p>
+          <div class="table-responsive" style="max-height:300px"><table class="table table-sm small">
+            <% if (!kandidat.length) { %><tr><td class="text-muted">Tidak ada calon cadangan — isi NPM langsung.</td></tr><% } %>
+            <% kandidat.forEach(function(k, i){ %><tr><td><input type="radio" name="pengajuan_id" value="<%= k.id %>" <%= i===0?'checked':'' %>></td><td><%= k.nim %></td><td><%= k.nama %></td><td><%= k.fakultas %></td><td><%- h.desilBadge(k.desil) %></td><td><%= k.skor %></td><td><%- h.badge(k.status) %></td></tr><% }) %>
+          </table></div>
+          <button class="btn btn-success btn-sm" data-confirm="Tetapkan pengganti?">Tetapkan pengganti</button>
+        </form></div></div>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

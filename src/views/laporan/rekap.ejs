@@ -1,0 +1,46 @@
+<%- include('../partials/header') %>
+<% const qs = new URLSearchParams(Object.assign({}, query, { format: 'csv' })).toString(); %>
+<div class="no-print">
+<%- include('../partials/page-title', { title: title, subtitle: 'Format lampiran surat BAAK — siap cetak (Ctrl+P)',
+  actions: '<a href="?' + qs + '" class="btn btn-outline-success"><i class="bi bi-filetype-csv me-1"></i>Ekspor</a> <button onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer me-1"></i>Cetak</button>' }) %>
+<form class="card card-body filter-bar mb-3 d-flex flex-row flex-wrap gap-2 align-items-center">
+  <select name="periode" class="form-select" style="max-width:220px"><% periodeList.forEach(function(p){ %><option value="<%= p.id %>" <%= p.id===periode.id?'selected':'' %>><%= p.nama %></option><% }) %></select>
+  <select name="afirmasi" class="form-select" style="max-width:260px"><option value="1">Termasuk jalur afirmasi</option><option value="0" <%= !denganAfirmasi?'selected':'' %>>Beasiswa saja</option></select>
+  <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i></button>
+  <span class="small text-muted ms-2">Penandatangan & perihal diatur di menu Pengaturan.</span>
+</form>
+</div>
+<div class="card"><div class="card-body" style="font-family: Calibri, Arial, sans-serif">
+  <div class="small mb-3">
+    <div>Lampiran Surat</div>
+    <div>Nomor : <%= set.nomor_surat_rekap || '' %></div>
+    <div>Perihal : <%= set.perihal_rekap %> Semester <%= semester === 'GANJIL' ? 'Ganjil' : 'Genap' %> T.A <%= periode.nama.split(' ')[0] %></div>
+  </div>
+  <div class="text-center fw-bold mb-3">
+    <div>REKAP DATA MAHASISWA PENERIMA BEASISWA<%= denganAfirmasi ? ' DAN MAHASISWA JALUR AFIRMASI' : '' %></div>
+    <div>SEMESTER <%= semester %> TAHUN AKADEMIK <%= periode.nama.split(' ')[0] %></div>
+    <div><%= (set.institusi || config.institusi).toUpperCase() %></div>
+  </div>
+  <div class="table-responsive"><table class="table table-bordered table-sm align-middle" style="font-size:.85rem">
+    <thead class="text-center"><tr><th rowspan="2" style="width:40px">NO</th><th rowspan="2">JENIS BEASISWA</th><th colspan="<%= fakultas.length %>">FAKULTAS</th><th rowspan="2">TOTAL</th><th rowspan="2">LAMPIRAN SK BEASISWA</th></tr>
+      <tr><% fakultas.forEach(function(f){ %><th><%= f.kode %></th><% }) %></tr></thead>
+    <tbody>
+    <% baris.forEach(function(b){ %>
+      <% if (b.header) { %>
+        <tr class="fw-bold"><td class="text-center"><%= b.no %></td><td><%= b.nama %></td><% fakultas.forEach(function(){ %><td></td><% }) %><td></td><td class="small"><%= b.judul_sk %></td></tr>
+      <% } else { %>
+        <tr><td class="text-center"><%= b.no || '' %></td>
+          <td class="<%= b.sub ? 'ps-4' : '' %>"><a class="text-reset no-print-link" href="/laporan/per-jenis?jenis=<%= b.id %>&periode=<%= periode.id %>"><%= b.nama %></a></td>
+          <% fakultas.forEach(function(f){ %><td class="text-center"><%= b.per[f.kode] || 0 %></td><% }) %>
+          <td class="text-center fw-semibold"><%= b.total %></td>
+          <td class="small"><%= b.sub ? (b.sk_sendiri || '') : (b.nomor_sk || b.judul_sk || '') %><% if (b.sk_status && b.sk_status !== 'terbit') { %> <span class="badge text-bg-warning no-print"><%= b.sk_status === 'perbarui' ? 'perbarui SK' : 'draft SK' %></span><% } %></td></tr>
+      <% } %>
+    <% }) %>
+    <tr class="fw-bold table-light"><td colspan="2" class="text-center">TOTAL</td><% fakultas.forEach(function(f){ %><td class="text-center"><%= total.per[f.kode] || 0 %></td><% }) %><td class="text-center"><%= total.total %></td><td></td></tr>
+    </tbody></table></div>
+  <div class="d-flex justify-content-end mt-4"><div class="text-center small" style="min-width:260px">
+    <div><%= set.kota_ttd || 'Bogor' %>, <%= h.tgl(new Date()) %></div><div><%= set.jabatan_ttd %></div>
+    <div style="height:70px"></div><div class="fw-semibold"><%= set.nama_ttd %></div><div><%= set.nip_ttd %></div>
+  </div></div>
+</div></div>
+<%- include('../partials/footer') %>

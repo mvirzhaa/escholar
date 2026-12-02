@@ -1,0 +1,14 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: pb.nim + ' · ' + h.escapeHtml(pb.nama) + ' · ' + h.escapeHtml(pb.jenis) }) %>
+<div class="row"><div class="col-lg-8"><div class="card"><div class="card-body">
+  <% if (sp.length) { %><div class="alert alert-warning small">Riwayat peringatan: <% sp.forEach(function(s){ %><div>SP<%= s.tingkat %> (<%= h.tgl(s.created_at) %>): <%= s.alasan %></div><% }) %></div><% } %>
+  <form method="post" action="/pemberhentian/baru" enctype="multipart/form-data" class="row g-3">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="penerima_id" value="<%= pb.id %>">
+    <div class="col-md-6"><label class="form-label">Alasan *</label><select name="alasan_kategori" class="form-select" required><option value="">— pilih —</option><% Object.entries(h.LABEL.alasanBerhenti).forEach(function([k,v]){ %><option value="<%= k %>"><%= v %></option><% }) %></select></div>
+    <div class="col-md-6"><label class="form-label">Bukti (PDF/JPG)</label><input type="file" name="file_bukti" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+    <div class="col-12"><label class="form-label">Uraian *</label><textarea name="uraian" class="form-control" rows="3" required></textarea></div>
+    <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="perlu_pengganti" id="pp" checked><label class="form-check-label" for="pp">Kuota dialihkan ke penerima pengganti</label></div></div>
+    <div class="col-12"><button class="btn btn-danger" data-confirm="Kirim usulan pemberhentian?">Kirim usulan</button></div>
+  </form>
+</div></div></div></div>
+<%- include('../partials/footer') %>

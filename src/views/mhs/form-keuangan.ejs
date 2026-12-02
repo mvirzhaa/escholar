@@ -1,0 +1,54 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Laporan keuangan — ' + per.nama, subtitle: h.escapeHtml(pb.jenis) + (lk.status ? ' · ' + h.badge(lk.status) : '') }) %>
+<% if (lk.status === 'revisi') { %><div class="alert alert-warning"><b>Perlu revisi:</b> <%= lk.catatan_verifikator %></div><% } %>
+<%
+  const opsi = Object.entries(h.LABEL.kategoriBelanja);
+  const rows = items.length ? items : [{ kategori: 'tempat_tinggal' }, { kategori: 'konsumsi' }, { kategori: 'transportasi' }, { kategori: 'buku_alat' }];
+  const totalItem = items.reduce((s, i) => s + Number(i.jumlah), 0);
+%>
+<form method="post" enctype="multipart/form-data" action="/mhs/laporan/<%= pb.id %>/<%= per.id %>/keuangan">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <fieldset <%= editable ? '' : 'disabled' %>>
+  <div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="card stat ok"><div class="card-body py-2"><div class="lbl">Dana beasiswa diterima langsung (periode ini)</div>
+      <% if (otomatis) { %><div class="val fs-5" id="total-ref" data-value="<%= diterima %>"><%= h.rp(diterima) %></div><div class="small text-muted">otomatis dari data pencairan ke rekening Anda</div>
+      <% } else { %><input name="total_diterima" type="number" min="0" class="form-control form-control-sm mt-1" value="<%= diterima %>" oninput="document.getElementById('total-ref').dataset.value=this.value;hitungTotal()">
+        <span id="total-ref" data-value="<%= diterima %>"></span><div class="small text-muted">isi dana yang Anda terima langsung (mis. biaya hidup KIP Kuliah dari Puslapdik); isi 0 bila tidak ada</div><% } %>
+      <% if (keKampus) { %><div class="small text-muted">+ <%= h.rp(keKampus) %> disalurkan ke rekening Universitas (UKT)</div><% } %>
+    </div></div></div>
+    <div class="col-md-4"><div class="card stat"><div class="card-body py-2"><div class="lbl">Total penggunaan dilaporkan</div><div class="val fs-5" id="total-item"><%= h.rp(totalItem) %></div></div></div></div>
+    <div class="col-md-4"><div class="card stat warn"><div class="card-body py-2"><div class="lbl">Sisa / selisih</div><div class="val fs-5"><span id="selisih"><%= h.rp(diterima - totalItem) %></span></div></div></div></div>
+  </div>
+
+  <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center">Rincian penggunaan dana
+    <% if (editable) { %><button type="button" class="btn btn-sm btn-outline-primary" data-add-row="#items"><i class="bi bi-plus"></i> Baris</button><% } %></div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+      <thead><tr><th style="width:22%">Kategori</th><th>Uraian</th><th style="width:16%">Tanggal</th><th style="width:18%">Jumlah (Rp)</th><th></th></tr></thead>
+      <tbody id="items">
+      <% rows.forEach(function(it){ %>
+        <tr><td><select name="kategori[]" class="form-select form-select-sm"><% opsi.forEach(function([k,v]){ %><option value="<%= k %>" <%= it.kategori===k?'selected':'' %>><%= v %></option><% }) %></select></td>
+          <td><input name="uraian[]" class="form-control form-control-sm" value="<%= it.uraian %>"></td>
+          <td><input name="tanggal[]" type="date" class="form-control form-control-sm" value="<%= it.tanggal %>"></td>
+          <td><input name="jumlah[]" type="number" min="0" class="form-control form-control-sm jumlah-item" value="<%= it.jumlah %>"></td>
+          <td><button type="button" class="btn btn-sm btn-link text-danger" data-del-row><i class="bi bi-x-lg"></i></button></td></tr>
+      <% }) %>
+      </tbody></table></div>
+    <template data-row-for="#items"><tr><td><select name="kategori[]" class="form-select form-select-sm"><% opsi.forEach(function([k,v]){ %><option value="<%= k %>"><%= v %></option><% }) %></select></td><td><input name="uraian[]" class="form-control form-control-sm"></td><td><input name="tanggal[]" type="date" class="form-control form-control-sm"></td><td><input name="jumlah[]" type="number" min="0" class="form-control form-control-sm jumlah-item"></td><td><button type="button" class="btn btn-sm btn-link text-danger" data-del-row><i class="bi bi-x-lg"></i></button></td></tr></template>
+  </div>
+
+  <div class="card mb-3"><div class="card-body row g-3">
+    <div class="col-md-4"><label class="form-label">Sumber dana lain (kiriman ortu, kerja paruh waktu)</label><input name="sumber_dana_lain" type="number" min="0" class="form-control" value="<%= lk.sumber_dana_lain || 0 %>"></div>
+    <div class="col-md-8"><label class="form-label">Catatan</label><input name="catatan" class="form-control" value="<%= lk.catatan %>"></div>
+    <div class="col-md-6"><label class="form-label">Bukti pengeluaran (scan nota/kuitansi, 1 PDF) <% if (lk.file_bukti) { %><a href="/berkas/<%= lk.file_bukti %>" target="_blank" class="small">(berkas tersimpan)</a><% } %></label>
+      <input type="file" name="file_bukti" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+    <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="pernyataan" id="pern" <%= lk.pernyataan ? 'checked' : '' %>>
+      <label class="form-check-label" for="pern">Saya menyatakan laporan ini benar dan dana beasiswa digunakan untuk keperluan pendidikan. Saya bersedia menerima sanksi bila terbukti tidak benar.</label></div></div>
+  </div></div>
+  </fieldset>
+  <a href="/mhs/laporan" class="btn btn-outline-secondary">Kembali</a>
+  <% if (editable) { %>
+    <button name="aksi" value="draft" class="btn btn-outline-primary"><i class="bi bi-save me-1"></i>Simpan draf</button>
+    <button name="aksi" value="ajukan" class="btn btn-primary" data-confirm="Ajukan laporan keuangan?"><i class="bi bi-send me-1"></i>Ajukan</button>
+  <% } %>
+</form>
+<%- include('../partials/footer') %>

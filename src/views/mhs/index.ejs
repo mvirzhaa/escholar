@@ -1,0 +1,51 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: 'Assalamu\'alaikum, ' + m.nama, subtitle: m.nim + ' · ' + h.escapeHtml(m.prodi) + ' · Periode ' + h.escapeHtml(periode.nama) }) %>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <% if (!syarat.length) { %>
+      <div class="card"><div class="card-body text-muted">Anda belum tercatat sebagai penerima beasiswa aktif.</div></div>
+    <% } %>
+    <% syarat.forEach(function(s){ %>
+      <div class="card mb-3 <%= s.pb.status === 'peringatan' ? 'border-warning' : '' %>">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-award text-primary me-1"></i><%= s.pb.jenis %> <%- h.badge(s.pb.status) %></span>
+          <span class="small text-muted">SK <%= s.pb.nomor_sk %></span>
+        </div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <b>Syarat pencairan <%= s.cek.periode.nama %></b>
+            <%- s.cek.lolos ? '<span class="badge text-bg-success">Semua syarat terpenuhi</span>' : '<span class="badge text-bg-danger">Ada syarat belum terpenuhi</span>' %>
+          </div>
+          <ul class="syarat ps-0 small mb-2">
+            <% s.cek.items.forEach(function(i){ %>
+              <li><i class="bi <%= i.ok ? 'bi-check-circle-fill text-success' : 'bi-x-circle-fill text-danger' %>"></i><%= i.label %> <span class="text-muted">— <%= i.nilai %></span></li>
+            <% }) %>
+          </ul>
+          <% if (!s.cek.lolos) { %><a href="/mhs/laporan" class="btn btn-sm btn-primary">Lengkapi laporan</a><% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3 border-primary"><div class="card-header"><i class="bi bi-qr-code-scan me-1"></i>Presensi pembinaan</div><div class="card-body">
+      <form method="post" action="/presensi/kode" class="d-flex gap-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input name="kode" class="form-control text-uppercase fw-bold" placeholder="Kode presensi" maxlength="8" required autocomplete="off">
+        <button class="btn btn-primary">Hadir</button>
+      </form>
+      <div class="form-text">Masukkan kode yang ditampilkan pembina, atau pindai QR di lokasi kegiatan.</div>
+    </div></div>
+    <div class="card mb-3"><div class="card-header">Kegiatan mendatang</div><ul class="list-group list-group-flush">
+      <% if (!kegiatan.length) { %><li class="list-group-item text-muted small">Tidak ada jadwal.</li><% } %>
+      <% kegiatan.forEach(function(k){ %><li class="list-group-item small"><b><%= k.judul %></b><br><%= h.tgl(k.tanggal) %> · <%= String(k.jam_mulai).slice(0,5) %> · <%= k.lokasi %> <%- k.presensi ? h.badge(k.presensi) : '' %></li><% }) %>
+    </ul></div>
+    <div class="card"><div class="card-header d-flex justify-content-between">Notifikasi <a href="/notifikasi" class="small">Semua</a></div><ul class="list-group list-group-flush">
+      <% if (!notif.length) { %><li class="list-group-item text-muted small">Tidak ada notifikasi.</li><% } %>
+      <% notif.forEach(function(n){ %><li class="list-group-item small <%= n.dibaca ? '' : 'fw-semibold' %>"><%= n.judul %><div class="text-muted fw-normal"><%= n.pesan %></div></li><% }) %>
+    </ul></div>
+  </div>
+</div>
+
+<%- include('../partials/kemajuan') %>
+<%- include('../partials/footer') %>

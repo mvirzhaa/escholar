@@ -1,0 +1,34 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title, subtitle: 'Kehadiran dihitung dari kegiatan wajib: (hadir + sakit) ÷ jumlah kegiatan' }) %>
+<div class="row g-3 mb-3">
+  <% rekap.forEach(function(r){ %>
+  <div class="col-md-4"><div class="card stat <%= r.persentase >= 75 ? 'ok' : 'bad' %>"><div class="card-body py-2">
+    <div class="lbl"><%= r.periode %></div><div class="val"><%= Number(r.persentase) %>%</div>
+    <div class="small text-muted">hadir <%= r.hadir %> · sakit <%= r.sakit %> · izin <%= r.izin %> · alpa <%= r.alpa %> dari <%= r.total_kegiatan %></div>
+  </div></div></div>
+  <% }) %>
+</div>
+<div class="card"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Lokasi</th><th>Kehadiran</th><th></th></tr></thead>
+  <tbody>
+  <% rows.forEach(function(k){ const lewat = k.tanggal < hariIni; %>
+    <tr><td><%= h.tgl(k.tanggal) %><div class="small text-muted"><%= String(k.jam_mulai).slice(0,5) %>–<%= String(k.jam_selesai).slice(0,5) %></div></td>
+      <td><%= k.judul %><div class="small text-muted"><%= h.LABEL.jenisKegiatan[k.jenis] %><%= k.wajib ? ' · wajib' : '' %></div></td>
+      <td class="small"><%= k.lokasi %><% if (k.link_daring) { %><br><a href="<%= k.link_daring %>" target="_blank" rel="noopener">tautan daring</a><% } %></td>
+      <td><%- k.presensi ? h.badge(k.presensi) : (lewat && k.status !== 'dibatalkan' ? h.badge('alpa') : (k.status === 'dibatalkan' ? h.badge('dibatalkan') : '<span class="text-muted small">belum</span>')) %>
+        <% if (k.keterangan) { %><div class="small text-muted"><%= k.keterangan %></div><% } %></td>
+      <td class="text-end"><% if (!lewat && k.status !== 'dibatalkan' && k.presensi !== 'hadir') { %>
+        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#izin<%= k.id %>">Ajukan izin</button><% } %></td></tr>
+    <% if (!lewat && k.status !== 'dibatalkan' && k.presensi !== 'hadir') { %>
+    <tr class="collapse" id="izin<%= k.id %>"><td colspan="5" class="bg-light">
+      <form method="post" action="/mhs/pembinaan/<%= k.id %>/izin" enctype="multipart/form-data" class="row g-2 align-items-end">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="col-md-2"><select name="status" class="form-select form-select-sm"><option value="izin">Izin</option><option value="sakit">Sakit</option></select></div>
+        <div class="col-md-5"><input name="keterangan" class="form-control form-control-sm" placeholder="Alasan" required></div>
+        <div class="col-md-3"><input type="file" name="file_izin" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png"></div>
+        <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Kirim</button></div>
+      </form></td></tr>
+    <% } %>
+  <% }) %>
+  </tbody></table></div></div>
+<%- include('../partials/footer') %>

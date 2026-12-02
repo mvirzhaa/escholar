@@ -1,0 +1,48 @@
+<%- include('../partials/header') %>
+<%- include('../partials/page-title', { title: title + ' — ' + pc.nama, subtitle: pc.nim + ' · ' + h.escapeHtml(pc.jenis) + ' · ' + h.escapeHtml(pc.periode) + ' · ' + h.badge(pc.status) }) %>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header">Rincian</div><div class="card-body small">
+      <table class="table table-sm"><% detail.forEach(function(d){ %><tr><td><%= d.komponen %></td><td class="text-muted">ke <%= d.dibayar_ke %></td><td class="text-end"><%= h.rp(d.nominal) %></td></tr><% }) %>
+        <tr class="fw-semibold"><td colspan="2">Total</td><td class="text-end"><%= h.rp(pc.nominal_total) %></td></tr></table>
+      <dl class="row mb-0">
+        <dt class="col-5">Komponen ditanggung</dt><dd class="col-7"><%= pc.komponen_ditanggung || '-' %></dd>
+        <dt class="col-5">Tahap</dt><dd class="col-7"><%= pc.bulan ? h.namaBulan(pc.bulan.slice(0,7)) : pc.tahap %></dd>
+        <dt class="col-5">Rekening mahasiswa</dt><dd class="col-7"><%= pc.bank_nama %> <%= pc.bank_no_rekening %> <%= pc.bank_atas_nama %></dd>
+        <dt class="col-5">Dibuat</dt><dd class="col-7"><%= pc.pembuat %> · <%= h.tglJam(pc.created_at) %></dd>
+        <dt class="col-5">Disetujui</dt><dd class="col-7"><%= pc.penyetuju || '-' %> <%= pc.disetujui_at ? '· ' + h.tglJam(pc.disetujui_at) : '' %></dd>
+        <dt class="col-5">Dicairkan</dt><dd class="col-7"><%= pc.pencair || '-' %> <%= pc.tanggal_cair ? '· ' + h.tgl(pc.tanggal_cair) : '' %> <%= pc.nomor_referensi || '' %></dd>
+        <dt class="col-5">Catatan</dt><dd class="col-7"><%= pc.catatan || '-' %></dd>
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header">Hasil cek syarat <span class="small text-muted fw-normal"><%= pc.syarat && pc.syarat.dicek_pada ? h.tglJam(pc.syarat.dicek_pada) : '' %></span></div><div class="card-body">
+      <% if (pc.syarat && pc.syarat.periode_acuan) { %><p class="small text-muted">Acuan laporan & kehadiran: <%= pc.syarat.periode_acuan.nama %></p><% } %>
+      <ul class="syarat ps-0 small mb-0">
+        <% ((pc.syarat && pc.syarat.items) || []).forEach(function(i){ %>
+          <li><i class="bi <%= i.ok ? 'bi-check-circle-fill text-success' : 'bi-x-circle-fill text-danger' %>"></i><%= i.label %> <span class="text-muted">— <%= i.nilai %></span></li>
+        <% }) %>
+      </ul>
+    </div></div>
+    <% if (isOps && !['dicairkan','ditolak'].includes(pc.status)) { %>
+    <div class="card border-primary"><div class="card-header">Tindakan</div><div class="card-body">
+      <form method="post" action="/pencairan/<%= pc.id %>/aksi" class="row g-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="col-12"><input name="catatan" class="form-control form-control-sm" placeholder="Catatan (wajib untuk override syarat / tolak)"></div>
+        <% if (pc.status === 'disetujui') { %>
+          <div class="col-6"><input type="date" name="tanggal_cair" class="form-control form-control-sm" value="<%= h.isoDate() %>"></div>
+          <div class="col-6"><input name="referensi" class="form-control form-control-sm" placeholder="No. referensi transfer"></div>
+        <% } %>
+        <div class="col-12 d-flex gap-2 flex-wrap">
+          <% if (pc.status === 'ditunda') { %><button name="aksi" value="cek_ulang" class="btn btn-sm btn-outline-secondary">Cek ulang syarat</button><% } %>
+          <% if (['diajukan','ditunda'].includes(pc.status)) { %><button name="aksi" value="setujui" class="btn btn-sm btn-primary"><%= pc.status === 'ditunda' ? 'Setujui (override)' : 'Setujui' %></button><% } %>
+          <% if (pc.status === 'disetujui') { %><button name="aksi" value="cairkan" class="btn btn-sm btn-success">Tandai dicairkan</button><% } %>
+          <button name="aksi" value="tolak" class="btn btn-sm btn-outline-danger" data-confirm="Tolak pencairan ini?">Tolak</button>
+        </div>
+      </form>
+    </div></div>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/footer') %>
