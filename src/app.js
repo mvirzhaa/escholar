@@ -13,6 +13,35 @@ app.set('views', path.join(__dirname, 'views'));
 if (config.isProd) app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
+if (config.basePath) {
+  const bp = config.basePath;
+  const prefixHtml = (html) => html.replace(
+    /\b(href|action|src)=("|')(\/[^"']*)\2/g,
+    (m, attr, q, val) => (val.startsWith('//') || val === bp || val.startsWith(`${bp}/`) ? m : `${attr}=${q}${bp}${val}${q}`),
+  );
+  app.use((req, res, next) => {
+    const origRedirect = res.redirect.bind(res);
+    res.redirect = (...args) => {
+      const idx = typeof args[0] === 'number' ? 1 : 0;
+      const target = args[idx];
+      if (typeof target === 'string' && target.startsWith('/') && !target.startsWith('//') && target !== bp && !target.startsWith(`${bp}/`)) {
+        args[idx] = `${bp}${target}`;
+      }
+      return origRedirect(...args);
+    };
+    const origRender = res.render.bind(res);
+    res.render = (view, locals, cb) => {
+      if (typeof locals === 'function') { cb = locals; locals = undefined; }
+      if (cb) return origRender(view, locals, (err, html) => cb(err, html ? prefixHtml(html) : html));
+      origRender(view, locals, (err, html) => {
+        if (err) return next(err);
+        res.send(prefixHtml(html));
+      });
+    };
+    next();
+  });
+}
+
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: config.isProd ? '7d' : 0 }));
@@ -23,7 +52,7 @@ app.use(session({
   resave: false,
   saveUninitialized: false,
   name: 'escholar.sid',
-  cookie: { httpOnly: true, sameSite: 'lax', secure: config.isProd, maxAge: 8 * 60 * 60 * 1000 },
+  cookie: { httpOnly: true, sameSite: 'lax', secure: config.isProd, path: config.basePath || '/', maxAge: 8 * 60 * 60 * 1000 },
 }));
 
 app.use((req, res, next) => {

@@ -2,13 +2,18 @@ require('dotenv').config();
 const path = require('path');
 
 const env = process.env;
+const baseUrl = (env.BASE_URL || '').replace(/\/+$/, '');
+let basePath = '';
+try { basePath = baseUrl ? new URL(baseUrl).pathname.replace(/\/+$/, '') : ''; } catch {}
+if (env.BASE_PATH !== undefined) basePath = String(env.BASE_PATH).replace(/\/+$/, '');
 
 module.exports = {
   port: parseInt(env.PORT || '3000', 10),
   isProd: env.NODE_ENV === 'production',
   appName: env.APP_NAME || 'eScholar',
   institusi: env.INSTITUSI || 'Universitas',
-  baseUrl: (env.BASE_URL || '').replace(/\/$/, ''),
+  baseUrl,
+  basePath,
   sessionSecret: env.SESSION_SECRET || 'dev-secret-ganti-saya',
   databaseUrl: env.DATABASE_URL || 'postgres://escholar:escholar@localhost:5432/escholar',
   uploadDir: path.resolve(env.UPLOAD_DIR || './uploads'),
